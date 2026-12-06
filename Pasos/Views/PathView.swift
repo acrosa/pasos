@@ -21,7 +21,7 @@ struct PathView: View {
         .ignoresSafeArea(edges: .bottom)
         .toolbar(.hidden, for: .navigationBar)
         .foregroundStyle(Palette.ink)
-        .onAppear { position = .camera(camera(heading: 336, pitch: 54)) }
+        .onAppear { position = .camera(route.camera(heading: 336, pitch: 60)) }
     }
 
     private var controls: some View {
@@ -38,7 +38,7 @@ struct PathView: View {
             .accessibilityLabel("Back")
             Spacer()
             Button {
-                withAnimation(.smooth) { position = .camera(camera(heading: 0, pitch: 0)) }
+                withAnimation(.smooth) { position = .camera(route.camera(heading: 0, pitch: 0)) }
             } label: {
                 Image(systemName: "location.north.fill")
                     .font(.system(size: 17))
@@ -56,12 +56,12 @@ struct PathView: View {
 
     private var panel: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("\(route.start.formatted(date: .omitted, time: .shortened)) – \(route.end.formatted(date: .omitted, time: .shortened))")
+            Text("\(route.isToday ? "" : route.start.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)) + " · ")\(route.start.formatted(date: .omitted, time: .shortened)) – \(route.end.formatted(date: .omitted, time: .shortened))")
                 .type(15, .medium, line: 24)
                 .foregroundStyle(Palette.gray)
             HStack(alignment: .top, spacing: 8) {
                 figure(Fmt.distance(route.meters), Fmt.distanceUnit)
-                figure("\(Int((route.end.timeIntervalSince(route.start) / 60).rounded()))", "min")
+                figure("\(route.minutes)", "min")
                 figure(Fmt.steps(route.steps), "steps")
             }
         }
@@ -80,17 +80,5 @@ struct PathView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
-    }
-
-    /// A camera centred on the route, far enough back to see all of it.
-    private func camera(heading: Double, pitch: Double) -> MapCamera {
-        let lats = route.points.map(\.latitude), lons = route.points.map(\.longitude)
-        let minLat = lats.min() ?? 0, maxLat = lats.max() ?? 0
-        let minLon = lons.min() ?? 0, maxLon = lons.max() ?? 0
-        let center = CLLocationCoordinate2D(latitude: (minLat + maxLat) / 2, longitude: (minLon + maxLon) / 2)
-        let a = CLLocation(latitude: minLat, longitude: minLon)
-        let b = CLLocation(latitude: maxLat, longitude: maxLon)
-        let distance = max(a.distance(from: b) * 3.4, 800)
-        return MapCamera(centerCoordinate: center, distance: distance, heading: heading, pitch: pitch)
     }
 }

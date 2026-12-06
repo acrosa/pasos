@@ -38,8 +38,8 @@ struct HealthAccessView: View {
                 Text("Continue")
                     .type(17, .semibold, line: 56)
                     .frame(maxWidth: .infinity)
-                    .foregroundStyle(.white)
-                    .background(Color(hex: 0x1B1718), in: .rect(cornerRadius: 16))
+                    .foregroundStyle(Palette.card)
+                    .background(Palette.ink, in: .rect(cornerRadius: 16))
             }
             .disabled(connecting)
             .padding(.top, 32)

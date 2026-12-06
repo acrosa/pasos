@@ -30,6 +30,7 @@ struct TodayView: View {
                 .padding(.bottom, 32)
             }
             .scrollIndicators(.hidden)
+            .defaultScrollAnchor(ProcessInfo.processInfo.arguments.contains("-bottom") ? .bottom : .top)
             .background(Palette.ground)
             .foregroundStyle(Palette.ink)
             .refreshable { await model.refresh() }
@@ -223,41 +224,59 @@ private struct PathCard: View {
     var route: WalkRoute
 
     var body: some View {
-        RouteMap(points: route.points, lineWidth: 4)
+        RouteMap(route: route)
             .allowsHitTesting(false)
             .frame(height: 224)
-            .overlay(alignment: .bottomLeading) {
+            .overlay(alignment: .topLeading) {
                 HStack(spacing: 6) {
                     Text("\(Fmt.distance(route.meters)) \(Fmt.distanceUnit)").type(13, .semibold, line: 32)
-                    Text("\(Int((route.end.timeIntervalSince(route.start) / 60).rounded())) min")
+                    Text("\(route.minutes) min")
                         .type(13, .medium, line: 32)
                         .foregroundStyle(Palette.gray)
+                    if !route.isToday {
+                        Text(route.start, format: .dateTime.weekday(.abbreviated).day().month(.abbreviated))
+                            .type(13, .medium, line: 32)
+                            .foregroundStyle(Palette.gray)
+                    }
                 }
                 .padding(.horizontal, 12)
                 .background(Palette.card, in: .capsule)
                 .padding(.leading, 24)
-                .padding(.bottom, 16)
+                .padding(.top, 16)
             }
             .clipShape(.rect(cornerRadius: 28))
             .shadow(color: .black.opacity(0.05), radius: 12, y: 8)
             .contentShape(.rect(cornerRadius: 28))
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Today's path")
+            .accessibilityLabel("Latest path")
             .accessibilityAddTraits(.isButton)
     }
 }
 
-/// A flat, non-interactive Apple map fitted to the route.
+/// A still, tilted 3D Apple map of the route: the preview that opens `PathView`.
 struct RouteMap: View {
-    var points: [Coordinate]
-    var lineWidth: CGFloat
+    var route: WalkRoute
 
     var body: some View {
-        Map(initialPosition: .automatic, interactionModes: []) {
-            RouteLine(points: points, lineWidth: lineWidth)
+        Map(initialPosition: .camera(route.camera(heading: 336, pitch: 58, fit: 1.7)), interactionModes: []) {
+            RouteLine(points: route.points, lineWidth: 4)
         }
-        .mapStyle(.standard(elevation: .flat, pointsOfInterest: .excludingAll))
+        .mapStyle(.standard(elevation: .realistic, pointsOfInterest: .excludingAll))
         .mapControlVisibility(.hidden)
+        .id(route.start)
+    }
+}
+
+extension WalkRoute {
+    /// A camera centred on the route. `fit` scales how far back it sits
+    /// relative to the route's diagonal.
+    func camera(heading: Double, pitch: Double, fit: Double = 4.0) -> MapCamera {
+        let lats = points.map(\.latitude), lons = points.map(\.longitude)
+        let minLat = lats.min() ?? 0, maxLat = lats.max() ?? 0
+        let minLon = lons.min() ?? 0, maxLon = lons.max() ?? 0
+        let center = CLLocationCoordinate2D(latitude: (minLat + maxLat) / 2, longitude: (minLon + maxLon) / 2)
+        let diagonal = CLLocation(latitude: minLat, longitude: minLon).distance(from: CLLocation(latitude: maxLat, longitude: maxLon))
+        return MapCamera(centerCoordinate: center, distance: max(diagonal * fit, 800), heading: heading, pitch: pitch)
     }
 }
 

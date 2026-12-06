@@ -15,6 +15,9 @@ struct WalkRoute: Equatable, Sendable {
     var meters: Double
     var steps: Int
     var points: [Coordinate]
+
+    var minutes: Int { Int((end.timeIntervalSince(start) / 60).rounded()) }
+    var isToday: Bool { Calendar.current.isDateInToday(start) }
 }
 
 /// Read-only access to Health. Shared by the app and the widget extension.
@@ -67,13 +70,14 @@ struct HealthService: @unchecked Sendable {
         return snap
     }
 
-    /// The most recent walk, run or hike recorded today that has a route.
-    func latestRoute(now: Date = .now) async -> WalkRoute? {
+    /// The most recent walk, run or hike with a route, looking back up to
+    /// `days` days. Today's comes first when there is one.
+    func latestRoute(now: Date = .now, days: Int = 90) async -> WalkRoute? {
         guard isAvailable else { return nil }
         let cal = Calendar.current
-        let start = cal.startOfDay(for: now)
+        let start = cal.date(byAdding: .day, value: -days, to: cal.startOfDay(for: now)) ?? now
         let range = HKQuery.predicateForSamples(withStart: start, end: now)
-        let query = HKSampleQueryDescriptor(predicates: [.workout(range)], sortDescriptors: [SortDescriptor(\.endDate, order: .reverse)], limit: 12)
+        let query = HKSampleQueryDescriptor(predicates: [.workout(range)], sortDescriptors: [SortDescriptor(\.endDate, order: .reverse)], limit: 60)
         guard let workouts = try? await query.result(for: store) else { return nil }
 
         let onFoot: Set<HKWorkoutActivityType> = [.walking, .running, .hiking]

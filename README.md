@@ -2,9 +2,20 @@
 
 A small iOS step counter that does one job: show today's steps at a glance, in the app, on the Home Screen and on the Lock Screen.
 
-- **Today**: a segmented gauge against your daily goal, with distance, active energy and heart rate, steps by hour, the last seven days, and the route of today's recorded walk on Apple Maps.
+- **Today**: a segmented gauge against your daily goal, with distance, active energy and heart rate, steps by hour, the last seven days, and your latest recorded walk as a 3D route on Apple Maps that you can spin, tilt and zoom.
+- **Light and dark**: follows the system appearance.
 - **Widgets**: small, medium and large Home Screen widgets, plus circular, rectangular and inline Lock Screen widgets.
 - **Read only**: data comes from Apple Health and the iPhone's step counter. Nothing leaves the device.
+
+| Today | Week and path | Path | Goal |
+|---|---|---|---|
+| ![Today](docs/screenshots/today.png) | ![Week and path](docs/screenshots/today-path.png) | ![Path](docs/screenshots/path.png) | ![Goal](docs/screenshots/goal.png) |
+
+| Dark mode | Widgets |
+|---|---|
+| ![Today in dark mode](docs/screenshots/today-dark.png) | ![Widget layouts](docs/screenshots/widgets.png) |
+
+Screenshots use the built-in sample data (`-demo`).
 
 ## Build
 
@@ -27,12 +38,13 @@ Every screen sits on a 6-column grid at a 40 pt content margin (cards at 16 pt) 
 | Flag | Shows |
 |---|---|
 | `-demo` | Sample data, no Health access needed |
+| `-demo -bottom` | Today scrolled to the path card |
 | `-demo -path` | The route screen |
 | `-demo -goal` | The goal sheet |
 | `-demo -widgets` | Every widget layout at its real size |
 
 ## Notes
 
-- The route comes from walking, running or hiking workouts recorded today. The app does not track location itself.
+- The path is the most recent walking, running or hiking workout with a route (up to 90 days back). The app does not track location itself.
 - Health cannot be read while the phone is locked, so widgets fall back to the last saved day, topped up from the iPhone's step counter.
 - Typeface: [Figtree](https://github.com/erikdkennedy/figtree), SIL Open Font License (`Pasos/Fonts/OFL.txt`).

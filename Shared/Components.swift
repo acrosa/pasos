@@ -75,7 +75,7 @@ struct WeekBars: View {
                     if knob {
                         Circle()
                             .fill(Palette.lilac)
-                            .stroke(.white, lineWidth: 4)
+                            .stroke(Palette.card, lineWidth: 4)
                             .frame(width: 16, height: 16)
                             .padding(.top, 8)
                     }

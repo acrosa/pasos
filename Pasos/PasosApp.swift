@@ -10,7 +10,6 @@ struct PasosApp: App {
         WindowGroup {
             RootView()
                 .environment(model)
-                .preferredColorScheme(.light)
                 .gridKit(.enabled(activation: .shake))
                 .task { loadGrid() }
         }
