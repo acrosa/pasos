@@ -213,6 +213,24 @@ private struct WeekCard: View {
 
     private var shown: Date? { picked ?? snapshot.week.last?.date }
 
+    private var spoken: Text {
+        guard let day = snapshot.week.first(where: { $0.date == shown }) else { return Text("") }
+        return Text("\(day.date.formatted(.dateTime.weekday(.wide))), \(day.steps) steps")
+    }
+
+    /// Picks the day whose column is under `x`. Columns are 12 pt apart, so
+    /// each one owns half the gap on either side.
+    private func pick(at x: CGFloat, in width: CGFloat, toggles: Bool) {
+        let days = snapshot.week
+        guard !days.isEmpty, width > 0 else { return }
+        let pitch = (width + 12) / CGFloat(days.count)
+        let index = min(max(Int((x + 6) / pitch), 0), days.count - 1)
+        let date = days[index].date
+        let next: Date? = index == days.count - 1 || (toggles && date == picked) ? nil : date
+        guard next != picked else { return }
+        withAnimation(.snappy(duration: 0.2)) { picked = next }
+    }
+
     var body: some View {
         VStack(spacing: 24) {
             VStack(spacing: 8) {
@@ -240,22 +258,24 @@ private struct WeekCard: View {
                 WeekLabels(days: snapshot.week, selected: shown)
             }
             .overlay {
-                HStack(spacing: 12) {
-                    ForEach(snapshot.week) { day in
-                        Button {
-                            withAnimation(.snappy(duration: 0.25)) {
-                                picked = day.date == picked || day.date == snapshot.week.last?.date ? nil : day.date
-                            }
-                        } label: {
-                            Color.clear.contentShape(.rect)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(Text(day.date, format: .dateTime.weekday(.wide)))
-                        .accessibilityValue("\(day.steps) steps")
-                    }
+                // Tap a day or drag across the chart to read each day's total.
+                GeometryReader { proxy in
+                    Color.clear
+                        .contentShape(.rect)
+                        .onTapGesture(coordinateSpace: .local) { pick(at: $0.x, in: proxy.size.width, toggles: true) }
+                        .gesture(ScrubGesture { pick(at: $0, in: proxy.size.width, toggles: false) })
                 }
-                .padding(.horizontal, -6)
+                .accessibilityElement()
+                .accessibilityLabel("Last seven days")
+                .accessibilityValue(spoken)
+                .accessibilityAdjustableAction { direction in
+                    let days = snapshot.week
+                    guard let now = days.firstIndex(where: { $0.date == shown }) else { return }
+                    let next = min(max(now + (direction == .increment ? 1 : -1), 0), days.count - 1)
+                    picked = next == days.count - 1 ? nil : days[next].date
+                }
             }
+            .sensoryFeedback(.selection, trigger: picked)
             HStack(alignment: .top, spacing: 8) {
                 Figure(value: Fmt.steps(snapshot.average), caption: "average")
                 Figure(value: Fmt.steps(snapshot.best), caption: "best")
@@ -443,5 +463,33 @@ struct RouteTrack {
         let y = sin(dLon) * cos(lat2)
         let x = cos(lat1) * sin(lat2) - sin(lat1) * cos(lat2) * cos(dLon)
         return (atan2(y, x) * 180 / .pi + 360).truncatingRemainder(dividingBy: 360)
+    }
+}
+
+/// A pan that only starts when it moves sideways, so dragging across the
+/// chart scrubs through the days while vertical drags still scroll the page.
+private struct ScrubGesture: UIGestureRecognizerRepresentable {
+    var onChange: (CGFloat) -> Void
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+
+    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+        let pan = UIPanGestureRecognizer()
+        pan.maximumNumberOfTouches = 1
+        pan.delegate = context.coordinator
+        return pan
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
+        guard recognizer.state == .began || recognizer.state == .changed else { return }
+        onChange(context.converter.localLocation.x)
+    }
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
+            guard let pan = recognizer as? UIPanGestureRecognizer else { return true }
+            let velocity = pan.velocity(in: pan.view)
+            return abs(velocity.x) > abs(velocity.y)
+        }
     }
 }
