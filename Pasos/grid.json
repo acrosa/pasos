@@ -1,0 +1,10 @@
+{
+  "columns": { "count": 6, "gutter": 8, "leadingMargin": 40, "trailingMargin": 40 },
+  "baseline": { "rhythm": 8, "emphasisEvery": 3 },
+  "keyLines": [
+    { "name": "Card leading", "axis": "vertical", "offset": 16, "anchor": "start", "unit": "points" },
+    { "name": "Card trailing", "axis": "vertical", "offset": 16, "anchor": "end", "unit": "points" }
+  ],
+  "appearance": { "lineColor": { "red": 0.95, "green": 0.2, "blue": 0.6, "alpha": 1 }, "opacity": 0.5, "blendMode": "normal" },
+  "respectsSafeArea": true
+}

@@ -1,0 +1,10 @@
+// Shared build settings. Signing details live in Local.xcconfig, which is not
+// committed: copy Local.xcconfig.example to Local.xcconfig and fill it in.
+
+// Reverse-DNS prefix for the bundle ids and the App Group.
+BUNDLE_PREFIX = com.example
+DEVELOPMENT_TEAM =
+
+APP_GROUP = group.$(BUNDLE_PREFIX).pasos
+
+#include? "Local.xcconfig"
