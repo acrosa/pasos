@@ -22,7 +22,8 @@ struct StepGauge: View, Animatable {
 
     var body: some View {
         Canvas { context, size in
-            let lit = min(count, Int((max(progress, 0) * Double(count)).rounded()))
+            // Any steps at all light the first bar, so the dial never reads as empty.
+            let lit = progress > 0 ? min(count, max(1, Int((progress * Double(count)).rounded()))) : 0
             for index in 0..<count {
                 let t = Double(index) / Double(max(count - 1, 1))
                 var layer = context

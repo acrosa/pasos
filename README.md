@@ -2,18 +2,18 @@
 
 A small iOS step counter that does one job: show today's steps at a glance, in the app, on the Home Screen and on the Lock Screen.
 
-- **Today**: a segmented gauge against your daily goal, with distance, active energy and heart rate, steps by hour, the last seven days, and your latest recorded walk as a 3D route on Apple Maps that you can spin, tilt and zoom.
+- **Today**: a segmented gauge against your daily goal, with distance, active energy and heart rate, steps by hour, the last seven days, and your latest recorded walk on a 3D Apple map. The camera circles the route until you touch it, and Play walks the route from start to finish.
 - **Light and dark**: follows the system appearance.
 - **Widgets**: small, medium and large Home Screen widgets, plus circular, rectangular and inline Lock Screen widgets.
 - **Read only**: data comes from Apple Health and the iPhone's step counter. Nothing leaves the device.
 
-| Today | Week and path | Path | Goal |
+| Today | Week and path | Path | Walk playback |
 |---|---|---|---|
-| ![Today](docs/screenshots/today.png) | ![Week and path](docs/screenshots/today-path.png) | ![Path](docs/screenshots/path.png) | ![Goal](docs/screenshots/goal.png) |
+| ![Today](docs/screenshots/today.png) | ![Week and path](docs/screenshots/today-path.png) | ![Path](docs/screenshots/path.png) | ![Walk playback](docs/screenshots/walk.png) |
 
-| Dark mode | Widgets |
-|---|---|
-| ![Today in dark mode](docs/screenshots/today-dark.png) | ![Widget layouts](docs/screenshots/widgets.png) |
+| Goal | Dark mode | Widgets |
+|---|---|---|
+| ![Goal](docs/screenshots/goal.png) | ![Today in dark mode](docs/screenshots/today-dark.png) | ![Widget layouts](docs/screenshots/widgets.png) |
 
 Screenshots use the built-in sample data (`-demo`).
 
@@ -40,6 +40,7 @@ Every screen sits on a 6-column grid at a 40 pt content margin (cards at 16 pt) 
 | `-demo` | Sample data, no Health access needed |
 | `-demo -bottom` | Today scrolled to the path card |
 | `-demo -path` | The route screen |
+| `-demo -path -play` | The route screen, playing the walk back |
 | `-demo -goal` | The goal sheet |
 | `-demo -widgets` | Every widget layout at its real size |
 

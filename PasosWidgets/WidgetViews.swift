@@ -141,16 +141,20 @@ struct CircularGauge: View {
     var entry: StepsEntry
 
     var body: some View {
-        ZStack {
-            AccessoryWidgetBackground()
-            GeometryReader { proxy in
-                let r = min(proxy.size.width, proxy.size.height) / 2
-                StepGauge(progress: min(entry.progress, 1), count: 9, radius: r - 5, bar: CGSize(width: 5, height: 11), sweep: 110, top: 5, track: .white.opacity(0.3), tint: .white)
+        GeometryReader { proxy in
+            let r = min(proxy.size.width, proxy.size.height) / 2
+            ZStack {
+                StepGauge(
+                    progress: min(entry.progress, 1), count: 13, radius: r - 1,
+                    bar: CGSize(width: 4.5, height: 9), sweep: 128, top: 1,
+                    track: .white.opacity(0.4), tint: .white
+                )
+                Text(Fmt.short(entry.snapshot.steps))
+                    .type(21, .semibold, line: 24, tracking: -0.6)
+                    .minimumScaleFactor(0.6)
+                    .frame(width: (r - 13) * 2)
+                    .widgetAccentable()
             }
-            Text(Fmt.short(entry.snapshot.steps))
-                .type(16, .semibold, line: 20, tracking: -0.4)
-                .minimumScaleFactor(0.7)
-                .padding(.horizontal, 14)
         }
         .foregroundStyle(.white)
     }
@@ -161,13 +165,13 @@ struct CircularRing: View {
 
     var body: some View {
         ZStack {
-            AccessoryWidgetBackground()
-            Circle().stroke(.white.opacity(0.3), lineWidth: 6).padding(6)
+            Circle().stroke(.white.opacity(0.4), lineWidth: 6).padding(3)
             Circle()
-                .trim(from: 0, to: min(max(entry.progress, 0), 1))
+                .trim(from: 0, to: min(max(entry.progress, 0.02), 1))
                 .stroke(.white, style: StrokeStyle(lineWidth: 6, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-                .padding(6)
+                .padding(3)
+                .widgetAccentable()
             // At this size the two-shape mark reads as "!", so use the system shoe prints.
             Image(systemName: "shoeprints.fill").font(.system(size: 22))
         }

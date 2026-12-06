@@ -4,14 +4,21 @@ import SwiftUI
 /// Every widget layout at its real size, for design review. Launch with `-widgets`.
 struct WidgetGallery: View {
     private let entry = StepsEntry(date: .now, snapshot: .sample, goal: 10_000)
+    /// An early-morning count, to check the dial when almost nothing is lit.
+    private var low: StepsEntry {
+        var snapshot = Snapshot.sample
+        snapshot.steps = 544
+        return StepsEntry(date: .now, snapshot: snapshot, goal: 10_000)
+    }
 
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
                 HStack(spacing: 12) {
-                    RectangularSteps(entry: entry).frame(width: 160, height: 72)
-                    CircularGauge(entry: entry).frame(width: 72, height: 72).background(.white.opacity(0.16), in: .circle)
-                    CircularRing(entry: entry).frame(width: 72, height: 72).background(.white.opacity(0.16), in: .circle)
+                    RectangularSteps(entry: entry).frame(width: 150, height: 72)
+                    CircularGauge(entry: entry).frame(width: 72, height: 72)
+                    CircularGauge(entry: low).frame(width: 72, height: 72)
+                    CircularRing(entry: entry).frame(width: 72, height: 72)
                 }
                 .padding(16)
                 .background(Color(hex: 0x1B1718), in: .rect(cornerRadius: 24))

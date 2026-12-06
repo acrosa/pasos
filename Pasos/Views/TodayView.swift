@@ -253,17 +253,61 @@ private struct PathCard: View {
     }
 }
 
-/// A still, tilted 3D Apple map of the route: the preview that opens `PathView`.
+/// A tilted 3D Apple map that slowly circles the route: the preview that opens `PathView`.
 struct RouteMap: View {
     var route: WalkRoute
+    @State private var orbit = 0
 
     var body: some View {
-        Map(initialPosition: .camera(route.camera(heading: 336, pitch: 58, fit: 1.7)), interactionModes: []) {
+        let home = route.camera(heading: 336, pitch: 58, fit: 1.9)
+        Map(initialPosition: .camera(home), interactionModes: []) {
             RouteLine(points: route.points, lineWidth: 4)
         }
-        .mapStyle(.standard(elevation: .realistic, pointsOfInterest: .excludingAll))
+        .mapStyle(.pasos)
         .mapControlVisibility(.hidden)
+        .orbiting(trigger: orbit, around: home)
+        .task {
+            try? await Task.sleep(for: .seconds(1))
+            orbit += 1
+        }
         .id(route.start)
+    }
+}
+
+extension MapStyle {
+    /// Quiet colours, no points of interest, terrain and buildings in 3D.
+    static var pasos: MapStyle {
+        .standard(elevation: .realistic, emphasis: .muted, pointsOfInterest: .excludingAll, showsTraffic: false)
+    }
+}
+
+extension View {
+    /// Each time `trigger` changes, flies the map camera to `home` and then
+    /// turns it around the route, one turn a minute. MapKit drops the
+    /// animation as soon as the map is dragged, pinched or rotated by hand.
+    func orbiting(trigger: Int, around home: MapCamera) -> some View {
+        mapCameraKeyframeAnimator(trigger: trigger) { camera in
+            KeyframeTrack(\MapCamera.centerCoordinate) {
+                CubicKeyframe(home.centerCoordinate, duration: 1.4)
+            }
+            KeyframeTrack(\MapCamera.distance) {
+                CubicKeyframe(home.distance, duration: 1.4)
+            }
+            KeyframeTrack(\MapCamera.pitch) {
+                CubicKeyframe(home.pitch, duration: 1.4)
+            }
+            KeyframeTrack(\MapCamera.heading) {
+                LinearKeyframe(camera.heading + 120, duration: 20)
+                LinearKeyframe(camera.heading + 240, duration: 20)
+                LinearKeyframe(camera.heading + 360, duration: 20)
+                LinearKeyframe(camera.heading + 480, duration: 20)
+                LinearKeyframe(camera.heading + 600, duration: 20)
+                LinearKeyframe(camera.heading + 720, duration: 20)
+                LinearKeyframe(camera.heading + 840, duration: 20)
+                LinearKeyframe(camera.heading + 960, duration: 20)
+                LinearKeyframe(camera.heading + 1080, duration: 20)
+            }
+        }
     }
 }
 
@@ -280,24 +324,78 @@ extension WalkRoute {
     }
 }
 
-/// The route as a white-cased gradient line with a start dot.
 struct RouteLine: MapContent {
     var points: [Coordinate]
     var lineWidth: CGFloat
+    /// The part already covered while the walk is being played back. When
+    /// set, the full route dims and this part is drawn over it.
+    var trail: [CLLocationCoordinate2D]?
 
     var body: some MapContent {
         let line = points.map(\.location)
-        MapPolyline(coordinates: line)
-            .stroke(.white, style: StrokeStyle(lineWidth: lineWidth * 2.2, lineCap: .round, lineJoin: .round))
-        MapPolyline(coordinates: line)
-            .stroke(Palette.route, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round))
-        if let first = line.first {
-            Annotation("", coordinate: first, anchor: .center) {
+        let casing = StrokeStyle(lineWidth: lineWidth * 2.2, lineCap: .round, lineJoin: .round)
+        let stroke = StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round)
+        MapPolyline(coordinates: line).stroke(.white.opacity(trail == nil ? 1 : 0.7), style: casing)
+        if let trail {
+            MapPolyline(coordinates: line).stroke(Palette.lilac.opacity(0.35), style: stroke)
+            if trail.count > 1 {
+                MapPolyline(coordinates: trail).stroke(Palette.coral, style: stroke)
+            }
+        } else {
+            MapPolyline(coordinates: line).stroke(Palette.route, style: stroke)
+        }
+        if let dot = trail?.last ?? line.first {
+            Annotation("", coordinate: dot, anchor: .center) {
                 Circle()
-                    .fill(Palette.lilac)
-                    .stroke(.white, lineWidth: 3)
-                    .frame(width: 14, height: 14)
+                    .fill(trail == nil ? Palette.lilac : Palette.coral)
+                    .stroke(.white, lineWidth: trail == nil ? 3 : 4)
+                    .frame(width: trail == nil ? 14 : 20, height: trail == nil ? 14 : 20)
             }
         }
+    }
+}
+
+/// A route measured along its length, for playing the walk back.
+struct RouteTrack {
+    private let points: [CLLocationCoordinate2D]
+    /// Metres from the start to each point.
+    private let marks: [Double]
+
+    init(_ route: [Coordinate]) {
+        points = route.map(\.location)
+        var total = 0.0
+        var marks: [Double] = []
+        for (index, point) in points.enumerated() {
+            if index > 0 { total += Self.meters(points[index - 1], point) }
+            marks.append(total)
+        }
+        self.marks = marks
+    }
+
+    /// The route up to fraction `t` of its length, and the direction of travel there.
+    func walked(to t: Double) -> (trail: [CLLocationCoordinate2D], bearing: Double) {
+        guard points.count > 1, let length = marks.last, length > 0 else { return (points, 0) }
+        let target = min(max(t, 0), 1) * length
+        let next = min(marks.firstIndex { $0 >= target } ?? points.count - 1, points.count - 1)
+        guard next > 0 else { return ([points[0]], Self.bearing(points[0], points[1])) }
+        let a = points[next - 1], b = points[next]
+        let span = marks[next] - marks[next - 1]
+        let f = span > 0 ? (target - marks[next - 1]) / span : 1
+        let head = CLLocationCoordinate2D(latitude: a.latitude + (b.latitude - a.latitude) * f, longitude: a.longitude + (b.longitude - a.longitude) * f)
+        // Look a little ahead so the camera turns into corners smoothly.
+        let ahead = points[min(next + 6, points.count - 1)]
+        return (Array(points[..<next]) + [head], Self.bearing(a, ahead))
+    }
+
+    private static func meters(_ a: CLLocationCoordinate2D, _ b: CLLocationCoordinate2D) -> Double {
+        CLLocation(latitude: a.latitude, longitude: a.longitude).distance(from: CLLocation(latitude: b.latitude, longitude: b.longitude))
+    }
+
+    private static func bearing(_ a: CLLocationCoordinate2D, _ b: CLLocationCoordinate2D) -> Double {
+        let lat1 = a.latitude * .pi / 180, lat2 = b.latitude * .pi / 180
+        let dLon = (b.longitude - a.longitude) * .pi / 180
+        let y = sin(dLon) * cos(lat2)
+        let x = cos(lat1) * sin(lat2) - sin(lat1) * cos(lat2) * cos(dLon)
+        return (atan2(y, x) * 180 / .pi + 360).truncatingRemainder(dividingBy: 360)
     }
 }
