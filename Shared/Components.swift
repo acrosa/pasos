@@ -48,6 +48,8 @@ struct WeekBars: View {
     var spacing: CGFloat = 12
     var corner: CGFloat = 8
     var knob = true
+    /// A past day picked in the app; its dots are drawn in ink.
+    var selected: Date?
 
     var body: some View {
         HStack(alignment: .bottom, spacing: spacing) {
@@ -82,7 +84,7 @@ struct WeekBars: View {
                     }
                 }
         } else {
-            DotFill(color: day.steps >= goal ? Palette.orange : Palette.dot)
+            DotFill(color: day.date == selected ? Palette.ink : day.steps >= goal ? Palette.orange : Palette.dot)
                 .clipShape(.rect(cornerRadius: corner))
         }
     }
@@ -98,13 +100,15 @@ struct WeekBars: View {
 struct WeekLabels: View {
     var days: [DayTotal]
     var spacing: CGFloat = 12
+    /// The emphasised day; today when nil.
+    var selected: Date?
 
     var body: some View {
         HStack(spacing: spacing) {
             ForEach(days) { day in
                 Text(day.date, format: .dateTime.weekday(.narrow))
                     .type(11, .semibold, line: 16, tracking: 0.6)
-                    .foregroundStyle(day.id == days.last?.id ? Palette.ink : Palette.gray)
+                    .foregroundStyle(day.date == (selected ?? days.last?.date) ? Palette.ink : Palette.gray)
                     .frame(maxWidth: .infinity)
             }
         }

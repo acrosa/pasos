@@ -116,7 +116,7 @@ private struct GaugeCard: View {
                 if let bpm = snapshot.bpm {
                     Stat(value: "\(bpm)", unit: "bpm", symbol: "heart")
                 } else {
-                    Color.clear.frame(maxWidth: .infinity).frame(height: 56)
+                    Color.clear.frame(maxWidth: .infinity).frame(height: 48)
                 }
             }
         }
@@ -129,19 +129,19 @@ private struct GaugeCard: View {
     }
 }
 
-/// An icon over a value and its unit; the icon is the label.
+/// An icon beside a value and its unit; the icon is the label.
 private struct Stat: View {
     var value: String
     var unit: String
     var symbol: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        HStack(alignment: .top, spacing: 8) {
             Image(systemName: symbol)
                 .font(.system(size: 17))
                 .foregroundStyle(Palette.gray)
-                .frame(width: 24, height: 24, alignment: .leading)
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                .frame(width: 24, height: 32)
+            VStack(alignment: .leading, spacing: 0) {
                 Text(value).type(24, .semibold, line: 32, tracking: -0.4)
                 Text(unit).type(13, .medium, line: 16).foregroundStyle(Palette.gray)
             }
@@ -203,12 +203,58 @@ private struct HoursCard: View {
 private struct WeekCard: View {
     var snapshot: Snapshot
     var goal: Int
+    /// The day whose total is called out above its bar; today when nil.
+    @State private var picked: Date? = {
+        // Debug: `-day 1` opens with that weekday picked.
+        guard UserDefaults.standard.object(forKey: "day") != nil else { return nil }
+        let i = UserDefaults.standard.integer(forKey: "day")
+        return Snapshot.sample.week.indices.contains(i) ? Snapshot.sample.week[i].date : nil
+    }()
+
+    private var shown: Date? { picked ?? snapshot.week.last?.date }
 
     var body: some View {
         VStack(spacing: 24) {
             VStack(spacing: 8) {
-                WeekBars(days: snapshot.week, goal: goal)
-                WeekLabels(days: snapshot.week)
+                // The picked day's total, centred over its column.
+                HStack(spacing: 12) {
+                    ForEach(snapshot.week) { day in
+                        Color.clear
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 24)
+                            .overlay(alignment: day.id == snapshot.week.first?.id ? .leading : day.id == snapshot.week.last?.id ? .trailing : .center) {
+                                if day.date == shown {
+                                    Text(Fmt.steps(day.steps))
+                                        .type(13, .semibold, line: 24)
+                                        .foregroundStyle(Palette.card)
+                                        .padding(.horizontal, 8)
+                                        .background(Palette.ink, in: .capsule)
+                                        .fixedSize()
+                                        .transition(.opacity.combined(with: .scale(scale: 0.9)))
+                                }
+                            }
+                    }
+                }
+                .accessibilityHidden(true)
+                WeekBars(days: snapshot.week, goal: goal, knob: false, selected: picked)
+                WeekLabels(days: snapshot.week, selected: shown)
+            }
+            .overlay {
+                HStack(spacing: 12) {
+                    ForEach(snapshot.week) { day in
+                        Button {
+                            withAnimation(.snappy(duration: 0.25)) {
+                                picked = day.date == picked || day.date == snapshot.week.last?.date ? nil : day.date
+                            }
+                        } label: {
+                            Color.clear.contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text(day.date, format: .dateTime.weekday(.wide)))
+                        .accessibilityValue("\(day.steps) steps")
+                    }
+                }
+                .padding(.horizontal, -6)
             }
             HStack(alignment: .top, spacing: 8) {
                 Figure(value: Fmt.steps(snapshot.average), caption: "average")
