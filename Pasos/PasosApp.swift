@@ -48,6 +48,10 @@ struct RootView: View {
             }
             #endif
         }
+        // Refresh on launch and every time the app comes back to the front.
+        .task {
+            if model.onboarded { await model.refresh() }
+        }
         .onChange(of: phase) { _, new in
             guard new == .active, model.onboarded else { return }
             Task { await model.refresh() }
@@ -104,8 +108,9 @@ final class StepsModel {
         } else {
             snapshot = snapshot.rolled()
         }
-        route = await HealthService.shared.latestRoute()
+        // Widgets first: the route lookup below can take a while.
         WidgetCenter.shared.reloadAllTimelines()
+        route = await HealthService.shared.latestRoute()
     }
 
     private func observe() {

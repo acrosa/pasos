@@ -30,6 +30,7 @@ struct TodayView: View {
                 .padding(.bottom, 32)
             }
             .scrollIndicators(.hidden)
+            .refreshable { await model.refresh() }
             .defaultScrollAnchor(ProcessInfo.processInfo.arguments.contains("-bottom") ? .bottom : .top)
             .background(Palette.ground)
             .foregroundStyle(Palette.ink)
