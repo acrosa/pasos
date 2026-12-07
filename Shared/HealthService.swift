@@ -177,9 +177,12 @@ struct HealthService: @unchecked Sendable {
 /// phone is locked, which is what keeps Lock Screen widgets moving.
 enum Pedometer {
     static func today(now: Date = .now) async -> (steps: Int, meters: Double)? {
-        guard CMPedometer.isStepCountingAvailable() else { return nil }
+        await steps(since: Calendar.current.startOfDay(for: now), now: now)
+    }
+
+    static func steps(since start: Date, now: Date = .now) async -> (steps: Int, meters: Double)? {
+        guard CMPedometer.isStepCountingAvailable(), start < now else { return nil }
         let pedometer = CMPedometer()
-        let start = Calendar.current.startOfDay(for: now)
         return await withCheckedContinuation { continuation in
             pedometer.queryPedometerData(from: start, to: now) { data, _ in
                 _ = pedometer

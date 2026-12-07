@@ -47,5 +47,5 @@ Every screen sits on a 6-column grid at a 40 pt content margin (cards at 16 pt) 
 ## Notes
 
 - The path is the most recent walking, running or hiking workout with a route (up to 90 days back). The app does not track location itself.
-- Health cannot be read while the phone is locked, so widgets fall back to the last saved day, topped up from the iPhone's step counter.
+- Health is the only source for totals, so the app, the widgets and the Health app agree. Health cannot be read while the phone is locked; until the next unlock, widgets show the last Health reading plus the steps the iPhone has counted since.
 - Typeface: [Figtree](https://github.com/erikdkennedy/figtree), SIL Open Font License (`Pasos/Fonts/OFL.txt`).

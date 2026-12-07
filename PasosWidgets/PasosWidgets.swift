@@ -29,26 +29,25 @@ struct StepsProvider: TimelineProvider {
         }
     }
 
-    /// Health first. While the phone is locked Health cannot be read, so the
-    /// last saved day is kept and topped up from the iPhone's step counter.
+    /// Health is the only source of truth, so the widget always matches the
+    /// app and the Health app. While the phone is locked Health cannot be
+    /// read: then the last Health reading is shown, plus only the steps the
+    /// iPhone has counted since that reading. The estimate is never saved.
     private static func load() async -> StepsEntry {
-        var snapshot = (Store.load() ?? .empty()).rolled()
-        let cachedSteps = snapshot.steps
-
         if let fresh = await withTimeout(seconds: 8, { try? await HealthService.shared.snapshot() }) {
-            snapshot = fresh
-            snapshot.steps = max(fresh.steps, cachedSteps)
+            Store.save(fresh)
+            return StepsEntry(date: .now, snapshot: fresh, goal: Store.goal)
         }
-        if let counted = await withTimeout(seconds: 4, { await Pedometer.today() }) {
-            if counted.steps > snapshot.steps {
-                snapshot.steps = counted.steps
-                snapshot.meters = max(snapshot.meters, counted.meters)
-            }
+
+        var snapshot = (Store.load() ?? .empty()).rolled()
+        let since = max(Store.savedAt ?? snapshot.date, snapshot.date)
+        if let counted = await withTimeout(seconds: 4, { await Pedometer.steps(since: since) }) {
+            snapshot.steps += counted.steps
+            snapshot.meters += counted.meters
         }
         if let today = snapshot.week.indices.last {
             snapshot.week[today].steps = snapshot.steps
         }
-        Store.save(snapshot)
         return StepsEntry(date: .now, snapshot: snapshot, goal: Store.goal)
     }
 }

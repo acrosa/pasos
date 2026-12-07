@@ -79,5 +79,9 @@ enum Store {
     static func save(_ snapshot: Snapshot) {
         guard let data = try? JSONEncoder().encode(snapshot) else { return }
         defaults.set(data, forKey: "snapshot")
+        defaults.set(Date.now, forKey: "savedAt")
     }
+
+    /// When Health was last read successfully.
+    static var savedAt: Date? { defaults.object(forKey: "savedAt") as? Date }
 }
