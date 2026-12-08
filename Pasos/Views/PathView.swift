@@ -5,8 +5,10 @@ import SwiftUI
 /// the map is touched; Play walks the route from start to finish.
 struct PathView: View {
     var route: WalkRoute
+    /// Shown as a pane beside the day's numbers (iPad, open iPhone Duo)
+    /// instead of pushed full screen.
+    var embedded = false
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.horizontalSizeClass) private var width
     @State private var position: MapCameraPosition = .automatic
     @State private var heading = 0.0
     @State private var orbit = 0
@@ -21,7 +23,7 @@ struct PathView: View {
     private var overview: MapCamera { route.camera(heading: 336, pitch: 62, fit: 2.8) }
     private var playing: Bool { player != nil }
 
-    var body: some View {
+    private var map: some View {
         Map(position: $position, interactionModes: playing ? [] : .all) {
             RouteLine(points: route.points, lineWidth: 5, trail: trail)
         }
@@ -29,17 +31,42 @@ struct PathView: View {
         .mapControlVisibility(.hidden)
         .orbiting(trigger: orbit, around: overview)
         .onMapCameraChange(frequency: .continuous) { heading = $0.camera.heading }
-        // iPhone: the panel is a sheet across the bottom. iPad: a floating card.
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            if width != .regular { panel }
+    }
+
+    var body: some View {
+        VerticalBars { vertical in
+            if embedded {
+                // A pane: the map runs to the screen edges, the compass and
+                // the panel float inside the safe area. The panel is trailing
+                // so it stays clear of the map attribution at bottom left.
+                Color.clear
+                    .overlay(alignment: .top) { controls }
+                    .overlay(alignment: .bottomTrailing) { panel(floating: true) }
+                    .background {
+                        // Rounded where it meets the numbers pane; the other
+                        // corners fall on the screen's own.
+                        map.clipShape(.rect(cornerRadius: 32)).ignoresSafeArea()
+                    }
+            } else {
+                map
+                    // Beside a vertical bar the panel floats as a card; otherwise
+                    // it is a sheet across the bottom.
+                    .safeAreaInset(edge: .bottom, spacing: 0) { panel(floating: vertical) }
+                    .overlay(alignment: .top) {
+                        // With bars down the side, Back and the compass live in the toolbar.
+                        if !vertical { controls }
+                    }
+                    .ignoresSafeArea(edges: vertical ? [] : .bottom)
+                    .toolbar(vertical ? .visible : .hidden, for: .navigationBar)
+                    .toolbar {
+                        if vertical {
+                            ToolbarItem(placement: .primaryAction) {
+                                Button("Show whole path", systemImage: "location.north.fill") { finish() }
+                            }
+                        }
+                    }
+            }
         }
-        .overlay(alignment: .top) { controls }
-        // Trailing, so it stays clear of the map attribution at bottom left.
-        .overlay(alignment: .bottomTrailing) {
-            if width == .regular { panel }
-        }
-        .ignoresSafeArea(edges: width == .regular ? [] : .bottom)
-        .toolbar(.hidden, for: .navigationBar)
         .foregroundStyle(Palette.ink)
         .task {
             position = .camera(overview)
@@ -123,16 +150,18 @@ struct PathView: View {
 
     private var controls: some View {
         HStack {
-            Button {
-                dismiss()
-            } label: {
-                Image(systemName: "chevron.left")
-                    .font(.system(size: 17, weight: .semibold))
-                    .frame(width: 48, height: 48)
-                    .background(Palette.card, in: .circle)
-                    .shadow(color: .black.opacity(0.08), radius: 12, y: 8)
+            if !embedded {
+                Button {
+                    dismiss()
+                } label: {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 17, weight: .semibold))
+                        .frame(width: 48, height: 48)
+                        .background(Palette.card, in: .circle)
+                        .shadow(color: .black.opacity(0.08), radius: 12, y: 8)
+                }
+                .accessibilityLabel("Back")
             }
-            .accessibilityLabel("Back")
             Spacer()
             Button {
                 finish()
@@ -151,9 +180,8 @@ struct PathView: View {
         .padding(.top, 8)
     }
 
-    private var panel: some View {
+    private func panel(floating: Bool) -> some View {
         let done = progress ?? 1
-        let floating = width == .regular
         return VStack(alignment: .leading, spacing: 16) {
             Text("\(route.isToday ? "" : route.start.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)) + " · ")\(route.start.formatted(date: .omitted, time: .shortened)) – \(route.end.formatted(date: .omitted, time: .shortened))")
                 .type(15, .medium, line: 24)

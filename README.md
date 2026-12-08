@@ -1,6 +1,6 @@
 # Pasos
 
-A small iPhone and iPad step counter that does one job: show today's steps at a glance, in the app, on the Home Screen and on the Lock Screen.
+A small step counter for iPhone, iPhone Duo and iPad that does one job: show today's steps at a glance, in the app, on the Home Screen and on the Lock Screen.
 
 - **Today**: a segmented gauge against your daily goal, with distance, active energy and heart rate, steps by hour, the last seven days, and your latest recorded walk on a 3D Apple map. The camera circles the route until you touch it, and Play walks the route from start to finish.
 - **Light and dark**: follows the system appearance.
@@ -15,11 +15,21 @@ A small iPhone and iPad step counter that does one job: show today's steps at a 
 |---|---|---|
 | ![Goal](docs/screenshots/goal.png) | ![Today in dark mode](docs/screenshots/today-dark.png) | ![Widget layouts](docs/screenshots/widgets.png) |
 
-On iPad the same screens reflow: the gauge and the week sit side by side, and the map fills the rest of the screen.
+### iPad
 
-| iPad: Today | iPad: Path |
+With room to spare, the day's numbers sit on one side and the live 3D path on the other: side by side in landscape, stacked in portrait. The map is interactive in place, with the scrubber and play button floating over it.
+
+| Landscape | Portrait |
 |---|---|
-| ![Today on iPad](docs/screenshots/ipad-today.png) | ![Path on iPad](docs/screenshots/ipad-path.png) |
+| ![iPad landscape](docs/screenshots/ipad-landscape.png) | ![iPad portrait](docs/screenshots/ipad-today.png) |
+
+### iPhone Duo
+
+On the outer display the goal, Back and compass buttons join the system's bar down the side, leaving the full height for content. Opened, the inner display uses the same two-pane layout as iPad, built on `ArrangementView` so each pane keeps to its own side of the fold.
+
+| Today | Week and path | Path | Goal |
+|---|---|---|---|
+| ![Duo today](docs/screenshots/duo-today.png) | ![Duo week](docs/screenshots/duo-week.png) | ![Duo path](docs/screenshots/duo-path.png) | ![Duo goal](docs/screenshots/duo-goal.png) |
 
 Screenshots use the built-in sample data (`-demo`).
 

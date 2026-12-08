@@ -11,53 +11,42 @@ struct TodayView: View {
     var body: some View {
         @Bindable var model = model
         NavigationStack(path: $path) {
-            GeometryReader { screen in
-                ScrollView {
-                    if width == .regular {
-                        // iPad: the gauge and the week side by side, then the
-                        // day's hours, then the map filling what is left.
-                        VStack(spacing: 16) {
-                            TodayHeader(showGoal: $showGoal)
-                                .padding(.bottom, 8)
-                            HStack(spacing: 16) {
-                                GaugeCard(snapshot: model.snapshot, goal: model.goal, fill: true)
-                                WeekCard(snapshot: model.snapshot, goal: model.goal, fill: true)
-                            }
-                            .fixedSize(horizontal: false, vertical: true)
-                            HoursCard(hours: model.snapshot.hours)
-                            if let route = model.route {
-                                pathLink(route, height: max(360, screen.size.height - 556))
-                            }
+            VerticalBars { vertical in
+                Group {
+                    if width == .regular, let route = model.route {
+                        // iPad and the open iPhone Duo: the numbers on one
+                        // side, the live 3D path on the other.
+                        Split {
+                            StatsPane(showGoal: $showGoal, showsGoalButton: !vertical)
+                        } secondary: {
+                            PathView(route: route, embedded: true)
+                                .id(route.start)
                         }
-                        .frame(maxWidth: 1120)
-                        .padding(.horizontal, 32)
-                        .padding(.top, 8)
-                        .padding(.bottom, 32)
-                        .frame(maxWidth: .infinity)
                     } else {
-                        VStack(spacing: 16) {
-                            TodayHeader(showGoal: $showGoal)
-                                .padding(.bottom, 8)
-                            GaugeCard(snapshot: model.snapshot, goal: model.goal)
-                            HoursCard(hours: model.snapshot.hours)
-                            WeekCard(snapshot: model.snapshot, goal: model.goal)
+                        StatsPane(showGoal: $showGoal, showsGoalButton: !vertical) {
                             if let route = model.route {
-                                pathLink(route, height: 224)
+                                NavigationLink(value: route.start) {
+                                    PathCard(route: route)
+                                }
+                                .buttonStyle(.plain)
+                                .matchedTransitionSource(id: "path", in: zoom)
                             }
                         }
-                        .padding(.horizontal, 16)
-                        .padding(.top, 8)
-                        .padding(.bottom, 32)
+                    }
+                }
+                .background(Palette.ground)
+                .foregroundStyle(Palette.ink)
+                // Where the system stacks bars down the side (iPhone Duo), the
+                // goal button joins them; elsewhere it sits in the header.
+                .toolbar(vertical ? .visible : .hidden, for: .navigationBar)
+                .toolbar {
+                    if vertical {
+                        ToolbarItem(placement: .primaryAction) {
+                            Button("Daily goal", systemImage: "target") { showGoal = true }
+                        }
                     }
                 }
             }
-            .scrollIndicators(.hidden)
-            .refreshable { await model.refresh() }
-            .defaultScrollAnchor(ProcessInfo.processInfo.arguments.contains("-bottom") ? .bottom : .top)
-            .background(Palette.ground)
-            .foregroundStyle(Palette.ink)
-            .refreshable { await model.refresh() }
-            .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: Date.self) { _ in
                 if let route = model.route {
                     PathView(route: route)
@@ -72,26 +61,123 @@ struct TodayView: View {
                 .presentationCornerRadius(32)
                 .presentationBackground(Palette.ground)
         }
+        // The wide layout already shows the path, so leave the pushed one.
+        .onChange(of: width) { _, new in
+            if new == .regular { path = [] }
+        }
         .task {
             await model.refresh()
             // `-path` opens straight onto the route (screenshots).
-            if ProcessInfo.processInfo.arguments.contains("-path"), let route = model.route { path = [route.start] }
+            if ProcessInfo.processInfo.arguments.contains("-path"), width != .regular, let route = model.route { path = [route.start] }
         }
     }
 }
 
-extension TodayView {
-    private func pathLink(_ route: WalkRoute, height: CGFloat) -> some View {
-        NavigationLink(value: route.start) {
-            PathCard(route: route, height: height)
+/// Reports whether the system is stacking bars down the side of the display,
+/// as it does on iPhone Duo.
+struct VerticalBars<Content: View>: View {
+    @ViewBuilder var content: (Bool) -> Content
+
+    var body: some View {
+        if #available(iOS 27.1, *) {
+            Reader(content: content)
+        } else {
+            content(false)
         }
-        .buttonStyle(.plain)
-        .matchedTransitionSource(id: "path", in: zoom)
+    }
+
+    @available(iOS 27.1, *)
+    private struct Reader: View {
+        @Environment(\.toolbarVerticalEdge) private var edge
+        var content: (Bool) -> Content
+
+        var body: some View { content(edge != nil) }
+    }
+}
+
+/// Two panes. Side by side when wide, stacked when tall, and on iPhone Duo
+/// each pane keeps to its own side of the fold.
+private struct Split<Primary: View, Secondary: View>: View {
+    @ViewBuilder var primary: Primary
+    @ViewBuilder var secondary: Secondary
+
+    var body: some View {
+        if #available(iOS 27.1, *) {
+            ArrangementView {
+                primary
+            } secondary: {
+                secondary
+            }
+            .arrangementViewStyle(.split)
+        } else {
+            GeometryReader { proxy in
+                if proxy.size.width > proxy.size.height {
+                    HStack(spacing: 0) {
+                        primary.frame(width: min(440, proxy.size.width / 2))
+                        secondary
+                    }
+                } else {
+                    VStack(spacing: 0) {
+                        primary.frame(height: proxy.size.height / 2)
+                        secondary
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// The day's numbers. One column when narrow; with room, the gauge and the
+/// week sit side by side.
+private struct StatsPane<Footer: View>: View {
+    @Environment(StepsModel.self) private var model
+    @Binding var showGoal: Bool
+    var showsGoalButton: Bool
+    @ViewBuilder var footer: Footer
+
+    var body: some View {
+        GeometryReader { proxy in
+            let roomy = proxy.size.width >= 680
+            ScrollView {
+                VStack(spacing: 16) {
+                    TodayHeader(showGoal: $showGoal, showsGoalButton: showsGoalButton)
+                        .padding(.bottom, 8)
+                    if roomy {
+                        HStack(spacing: 16) {
+                            GaugeCard(snapshot: model.snapshot, goal: model.goal, fill: true)
+                            WeekCard(snapshot: model.snapshot, goal: model.goal, fill: true)
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
+                        HoursCard(hours: model.snapshot.hours)
+                    } else {
+                        GaugeCard(snapshot: model.snapshot, goal: model.goal)
+                        HoursCard(hours: model.snapshot.hours)
+                        WeekCard(snapshot: model.snapshot, goal: model.goal)
+                    }
+                    footer
+                }
+                .frame(maxWidth: 960)
+                .padding(.horizontal, roomy ? 24 : 16)
+                .padding(.top, 8)
+                .padding(.bottom, 32)
+                .frame(maxWidth: .infinity)
+            }
+            .scrollIndicators(.hidden)
+            .refreshable { await model.refresh() }
+            .defaultScrollAnchor(ProcessInfo.processInfo.arguments.contains("-bottom") ? .bottom : .top)
+        }
+    }
+}
+
+extension StatsPane where Footer == EmptyView {
+    init(showGoal: Binding<Bool>, showsGoalButton: Bool) {
+        self.init(showGoal: showGoal, showsGoalButton: showsGoalButton) { EmptyView() }
     }
 }
 
 private struct TodayHeader: View {
     @Binding var showGoal: Bool
+    var showsGoalButton = true
 
     var body: some View {
         HStack {
@@ -104,15 +190,17 @@ private struct TodayHeader: View {
                     .foregroundStyle(Palette.gray)
             }
             Spacer()
-            Button {
-                showGoal = true
-            } label: {
-                Image(systemName: "target")
-                    .font(.system(size: 20))
-                    .frame(width: 48, height: 48)
-                    .background(Palette.card, in: .circle)
+            if showsGoalButton {
+                Button {
+                    showGoal = true
+                } label: {
+                    Image(systemName: "target")
+                        .font(.system(size: 20))
+                        .frame(width: 48, height: 48)
+                        .background(Palette.card, in: .circle)
+                }
+                .accessibilityLabel("Daily goal")
             }
-            .accessibilityLabel("Daily goal")
         }
         .frame(height: 48)
         .padding(.horizontal, 24)
