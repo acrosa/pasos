@@ -11,18 +11,8 @@ struct PasosApp: App {
             RootView()
                 .environment(model)
                 .gridKit(.enabled(activation: .shake))
-                .task { loadGrid() }
+                .task { GridDebug.phone() }
         }
-    }
-
-    /// Debug only: shake the phone to overlay the app's grid (6 columns at a
-    /// 40 pt margin, 8 pt baseline). GridKit is inert in release builds.
-    private func loadGrid() {
-        #if DEBUG
-        if let url = Bundle.main.url(forResource: "grid", withExtension: "json") {
-            try? GridKit.shared.load(contentsOf: url)
-        }
-        #endif
     }
 }
 

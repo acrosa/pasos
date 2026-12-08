@@ -9,6 +9,7 @@ struct PathView: View {
     /// instead of pushed full screen.
     var embedded = false
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.horizontalSizeClass) private var width
     @State private var position: MapCameraPosition = .automatic
     @State private var heading = 0.0
     @State private var orbit = 0
@@ -51,12 +52,18 @@ struct PathView: View {
                 map
                     // Beside a vertical bar the panel floats as a card; otherwise
                     // it is a sheet across the bottom.
-                    .safeAreaInset(edge: .bottom, spacing: 0) { panel(floating: vertical) }
+                    .safeAreaInset(edge: .bottom, spacing: 0) {
+                        if width != .regular { panel(floating: vertical) }
+                    }
+                    // iPad: a floating card, clear of the map attribution.
+                    .overlay(alignment: .bottomTrailing) {
+                        if width == .regular { panel(floating: true) }
+                    }
                     .overlay(alignment: .top) {
                         // With bars down the side, Back and the compass live in the toolbar.
                         if !vertical { controls }
                     }
-                    .ignoresSafeArea(edges: vertical ? [] : .bottom)
+                    .ignoresSafeArea(edges: vertical || width == .regular ? [] : .bottom)
                     .toolbar(vertical ? .visible : .hidden, for: .navigationBar)
                     .toolbar {
                         if vertical {

@@ -17,15 +17,17 @@ A small step counter for iPhone, iPhone Duo and iPad that does one job: show tod
 
 ### iPad
 
-With room to spare, the day's numbers sit on one side and the live 3D path on the other: side by side in landscape, stacked in portrait. The map is interactive in place, with the scrubber and play button floating over it.
+One narrow page set like a magazine, not a stretched phone screen. It stays 704 pt wide in both orientations, on a 12-column grid (44 pt columns, 16 pt gutters) with an 8 pt baseline. There are no cards: the step count is the headline with the gauge as its illustration, and sections are divided by hairline rules. In debug builds the GridKit overlay follows the page, so shaking the iPad shows the same grid the layout is built on.
 
-| Landscape | Portrait |
-|---|---|
-| ![iPad landscape](docs/screenshots/ipad-landscape.png) | ![iPad portrait](docs/screenshots/ipad-today.png) |
+| Page | With the GridKit overlay | Scrolled to the path |
+|---|---|---|
+| ![iPad page](docs/screenshots/ipad-today.png) | ![iPad page with grid](docs/screenshots/ipad-grid.png) | ![iPad path](docs/screenshots/ipad-path.png) |
+
+![iPad landscape](docs/screenshots/ipad-landscape.png)
 
 ### iPhone Duo
 
-On the outer display the goal, Back and compass buttons join the system's bar down the side, leaving the full height for content. Opened, the inner display uses the same two-pane layout as iPad, built on `ArrangementView` so each pane keeps to its own side of the fold.
+On the outer display the goal, Back and compass buttons join the system's bar down the side, leaving the full height for content. Opened, the inner display shows the numbers on one side of the fold and the live 3D path on the other, built on `ArrangementView` so each pane keeps to its own side.
 
 | Today | Week and path | Path | Goal |
 |---|---|---|---|
@@ -59,6 +61,7 @@ Every screen sits on a 6-column grid at a 40 pt content margin (cards at 16 pt) 
 | `-demo -path -play` | The route screen, playing the walk back |
 | `-demo -goal` | The goal sheet |
 | `-demo -widgets` | Every widget layout at its real size |
+| `-demo -grid` | Any screen with the GridKit overlay on |
 
 ## Notes
 

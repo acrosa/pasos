@@ -13,9 +13,12 @@ struct TodayView: View {
         NavigationStack(path: $path) {
             VerticalBars { vertical in
                 Group {
-                    if width == .regular, let route = model.route {
-                        // iPad and the open iPhone Duo: the numbers on one
-                        // side, the live 3D path on the other.
+                    if width == .regular, UIDevice.current.userInterfaceIdiom == .pad {
+                        // iPad: one narrow page, set like a magazine.
+                        MagazinePage(showGoal: $showGoal, zoom: zoom)
+                    } else if width == .regular, let route = model.route {
+                        // Open iPhone Duo: the numbers on one side of the
+                        // fold, the live 3D path on the other.
                         Split {
                             StatsPane(showGoal: $showGoal, showsGoalButton: !vertical)
                         } secondary: {
@@ -63,12 +66,13 @@ struct TodayView: View {
         }
         // The wide layout already shows the path, so leave the pushed one.
         .onChange(of: width) { _, new in
-            if new == .regular { path = [] }
+            if new == .regular, UIDevice.current.userInterfaceIdiom != .pad { path = [] }
         }
         .task {
             await model.refresh()
             // `-path` opens straight onto the route (screenshots).
-            if ProcessInfo.processInfo.arguments.contains("-path"), width != .regular, let route = model.route { path = [route.start] }
+            let wide = width == .regular && UIDevice.current.userInterfaceIdiom != .pad
+            if ProcessInfo.processInfo.arguments.contains("-path"), !wide, let route = model.route { path = [route.start] }
         }
     }
 }
@@ -165,6 +169,7 @@ private struct StatsPane<Footer: View>: View {
             .scrollIndicators(.hidden)
             .refreshable { await model.refresh() }
             .defaultScrollAnchor(ProcessInfo.processInfo.arguments.contains("-bottom") ? .bottom : .top)
+            .onAppear { GridDebug.phone() }
         }
     }
 }
@@ -178,6 +183,7 @@ extension StatsPane where Footer == EmptyView {
 private struct TodayHeader: View {
     @Binding var showGoal: Bool
     var showsGoalButton = true
+    var inset: CGFloat = 24
 
     var body: some View {
         HStack {
@@ -203,7 +209,162 @@ private struct TodayHeader: View {
             }
         }
         .frame(height: 48)
-        .padding(.horizontal, 24)
+        .padding(.horizontal, inset)
+    }
+}
+
+/// iPad: a single page, 704 pt wide at most, on a 12-column grid (44 pt
+/// columns, 16 pt gutters) and an 8 pt baseline. No cards: sections are set
+/// apart by hairline rules and white space, as on a printed page.
+private struct MagazinePage: View {
+    @Environment(StepsModel.self) private var model
+    @Binding var showGoal: Bool
+    var zoom: Namespace.ID
+
+    private let gutter: CGFloat = 16
+
+    var body: some View {
+        GeometryReader { proxy in
+            let margin = max(48, ((proxy.size.width - 704) / 2).rounded())
+            let column = (proxy.size.width - margin * 2 - gutter * 11) / 12
+            let snapshot = model.snapshot
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    TodayHeader(showGoal: $showGoal, inset: 0)
+                    Rule().padding(.top, 16)
+
+                    // Hero: the number, with the gauge as its illustration.
+                    HStack(alignment: .top, spacing: gutter) {
+                        VStack(alignment: .leading, spacing: 0) {
+                            Kicker("Steps")
+                            Text(Fmt.steps(snapshot.steps))
+                                .type(120, .semibold, line: 120, tracking: -5)
+                                .contentTransition(.numericText(value: Double(snapshot.steps)))
+                                .padding(.top, 8)
+                            Text("of \(Fmt.steps(model.goal))")
+                                .type(20, line: 32)
+                                .foregroundStyle(Palette.gray)
+                        }
+                        .frame(width: span(7, column), alignment: .leading)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("\(snapshot.steps) of \(model.goal) steps")
+
+                        ZStack(alignment: .top) {
+                            StepGauge(progress: progress, radius: 128, bar: CGSize(width: 11, height: 36), top: 24)
+                            VStack(spacing: 0) {
+                                Text(progress, format: .percent.precision(.fractionLength(0)))
+                                    .type(32, .semibold, line: 40, tracking: -0.8)
+                                Text("of goal").type(13, .medium, line: 16).foregroundStyle(Palette.gray)
+                            }
+                            .padding(.top, 96)
+                        }
+                        .frame(width: span(5, column), height: 176)
+                        .accessibilityHidden(true)
+                    }
+                    .padding(.top, 32)
+                    .animation(.smooth, value: snapshot.steps)
+
+                    Rule().padding(.top, 32)
+                    HStack(alignment: .top, spacing: gutter) {
+                        Stat(value: Fmt.distance(snapshot.meters), unit: Fmt.distanceUnit, symbol: "point.topleft.down.to.point.bottomright.curvepath")
+                        Stat(value: Int(snapshot.kcal.rounded()).formatted(), unit: "kcal", symbol: "flame")
+                        if let bpm = snapshot.bpm {
+                            Stat(value: "\(bpm)", unit: "bpm", symbol: "heart")
+                        } else {
+                            Color.clear.frame(maxWidth: .infinity).frame(height: 48)
+                        }
+                    }
+                    .padding(.vertical, 24)
+                    Rule()
+
+                    // The week, with its three figures as a sidebar.
+                    HStack(alignment: .top, spacing: gutter) {
+                        VStack(alignment: .leading, spacing: 16) {
+                            Kicker("Last 7 days")
+                            WeekCard(snapshot: snapshot, goal: model.goal, boxed: false)
+                        }
+                        .frame(width: span(7, column), alignment: .leading)
+
+                        VStack(alignment: .leading, spacing: 0) {
+                            Kicker("This week")
+                            Figure(value: Fmt.steps(snapshot.average), caption: "average").padding(.vertical, 16)
+                            Rule()
+                            Figure(value: Fmt.steps(snapshot.best), caption: "best").padding(.vertical, 16)
+                            Rule()
+                            Figure(value: "\(snapshot.goalsMet(model.goal))/7", caption: "goals met").padding(.vertical, 16)
+                        }
+                        .frame(width: span(5, column), alignment: .leading)
+                    }
+                    .padding(.top, 32)
+
+                    Rule().padding(.top, 16)
+                    VStack(alignment: .leading, spacing: 16) {
+                        Kicker("By hour")
+                        HoursCard(hours: snapshot.hours, boxed: false, height: 64)
+                    }
+                    .padding(.top, 32)
+
+                    if let route = model.route {
+                        Rule().padding(.top, 32)
+                        VStack(alignment: .leading, spacing: 16) {
+                            Kicker("Latest path")
+                            NavigationLink(value: route.start) {
+                                PathCard(route: route, height: 400)
+                            }
+                            .buttonStyle(.plain)
+                            .matchedTransitionSource(id: "path", in: zoom)
+                        }
+                        .padding(.top, 32)
+                    }
+                }
+                .padding(.horizontal, margin)
+                .padding(.top, 8)
+                .padding(.bottom, 48)
+            }
+            .scrollIndicators(.hidden)
+            .refreshable { await model.refresh() }
+            .defaultScrollAnchor(ProcessInfo.processInfo.arguments.contains("-bottom") ? .bottom : .top)
+            .onChange(of: margin, initial: true) { GridDebug.page(margin: margin) }
+        }
+    }
+
+    private var progress: Double { Double(model.snapshot.steps) / Double(max(model.goal, 1)) }
+
+    /// The width of `count` columns and the gutters between them.
+    private func span(_ count: CGFloat, _ column: CGFloat) -> CGFloat {
+        column * count + gutter * (count - 1)
+    }
+}
+
+/// A small label over a section, like a magazine's kicker.
+private struct Kicker: View {
+    var title: LocalizedStringKey
+
+    init(_ title: LocalizedStringKey) { self.title = title }
+
+    var body: some View {
+        Text(title)
+            .type(11, .semibold, line: 16, tracking: 0.8)
+            .textCase(.uppercase)
+            .foregroundStyle(Palette.gray)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// A hairline across the page.
+private struct Rule: View {
+    var body: some View {
+        Rectangle().fill(Palette.track).frame(height: 1).accessibilityHidden(true)
+    }
+}
+
+/// Wraps a section in the white card, or leaves it flat on the page.
+private struct Boxed: ViewModifier {
+    var on: Bool
+    var fill = false
+
+    func body(content: Content) -> some View {
+        if on { content.card(fill: fill) } else { content }
     }
 }
 
@@ -292,6 +453,8 @@ private struct Figure: View {
 
 private struct HoursCard: View {
     var hours: [Int]
+    var boxed = true
+    var height: CGFloat = 48
 
     var body: some View {
         let peak = max(hours.max() ?? 0, 1)
@@ -302,11 +465,11 @@ private struct HoursCard: View {
                     let active = steps > 0 && hour <= current
                     RoundedRectangle(cornerRadius: 3)
                         .fill(active ? Palette.ink : Palette.track)
-                        .frame(height: active ? max(4, (CGFloat(steps) / CGFloat(peak) * 48 / 4).rounded() * 4) : 4)
+                        .frame(height: active ? max(4, (CGFloat(steps) / CGFloat(peak) * height / 4).rounded() * 4) : 4)
                         .frame(maxWidth: .infinity)
                 }
             }
-            .frame(height: 48, alignment: .bottom)
+            .frame(height: height, alignment: .bottom)
 
             HStack {
                 ForEach([0, 6, 12, 18, 24], id: \.self) { mark in
@@ -317,7 +480,7 @@ private struct HoursCard: View {
                 }
             }
         }
-        .card()
+        .modifier(Boxed(on: boxed))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Steps by hour")
     }
@@ -327,6 +490,8 @@ private struct WeekCard: View {
     var snapshot: Snapshot
     var goal: Int
     var fill = false
+    /// False on the iPad page: no card, and the figures sit beside the chart.
+    var boxed = true
     /// The day whose total is called out above its bar; today when nil.
     @State private var picked: Date? = {
         // Debug: `-day 1` opens with that weekday picked.
@@ -400,13 +565,15 @@ private struct WeekCard: View {
                 }
             }
             .sensoryFeedback(.selection, trigger: picked)
-            HStack(alignment: .top, spacing: 8) {
-                Figure(value: Fmt.steps(snapshot.average), caption: "average")
-                Figure(value: Fmt.steps(snapshot.best), caption: "best")
-                Figure(value: "\(snapshot.goalsMet(goal))/7", caption: "goals met")
+            if boxed {
+                HStack(alignment: .top, spacing: 8) {
+                    Figure(value: Fmt.steps(snapshot.average), caption: "average")
+                    Figure(value: Fmt.steps(snapshot.best), caption: "best")
+                    Figure(value: "\(snapshot.goalsMet(goal))/7", caption: "goals met")
+                }
             }
         }
-        .card(fill: fill)
+        .modifier(Boxed(on: boxed, fill: fill))
     }
 }
 
