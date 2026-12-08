@@ -21,7 +21,7 @@ struct GoalView: View {
                         .animation(.smooth, value: goal)
                     VStack(spacing: 8) {
                         Text(Fmt.steps(goal))
-                            .type(56, .semibold, line: 56, tracking: -2)
+                            .type(Fmt.gaugeSize(goal), .semibold, line: 56, tracking: -2)
                             .contentTransition(.numericText(value: Double(goal)))
                         Text("\(Fmt.distance(Double(goal) * 0.723)) \(Fmt.distanceUnit) · \(goal / 105) min")
                             .type(15, line: 24)

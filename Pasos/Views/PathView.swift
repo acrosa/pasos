@@ -26,7 +26,7 @@ struct PathView: View {
 
     private var map: some View {
         Map(position: $position, interactionModes: playing ? [] : .all) {
-            RouteLine(points: route.points, lineWidth: 5, trail: trail)
+            RouteLine(points: route.points, lineWidth: 5, trail: trail, showsUser: true)
         }
         .mapStyle(.pasos)
         .mapControlVisibility(.hidden)
@@ -76,6 +76,8 @@ struct PathView: View {
         }
         .foregroundStyle(Palette.ink)
         .task {
+            // Ask once, so the map can show where you are now.
+            if !ProcessInfo.processInfo.arguments.contains("-demo") { Whereabouts.ask() }
             position = .camera(overview)
             try? await Task.sleep(for: .seconds(1))
             let arguments = ProcessInfo.processInfo.arguments
@@ -265,5 +267,15 @@ private struct RouteScrubber: View {
         .accessibilityAdjustableAction { direction in
             onSeek(progress + (direction == .increment ? 0.1 : -0.1))
         }
+    }
+}
+
+/// Location is only ever used to draw the "you are here" dot on the map.
+@MainActor
+private enum Whereabouts {
+    private static let manager = CLLocationManager()
+
+    static func ask() {
+        if manager.authorizationStatus == .notDetermined { manager.requestWhenInUseAuthorization() }
     }
 }

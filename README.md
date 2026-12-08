@@ -17,17 +17,17 @@ A small step counter for iPhone, iPhone Duo and iPad that does one job: show tod
 
 ### iPad
 
-One narrow page set like a magazine, not a stretched phone screen. It stays 704 pt wide in both orientations, on a 12-column grid (44 pt columns, 16 pt gutters) with an 8 pt baseline. There are no cards: the step count is the headline with the gauge as its illustration, and sections are divided by hairline rules. In debug builds the GridKit overlay follows the page, so shaking the iPad shows the same grid the layout is built on.
-
-| Page | With the GridKit overlay | Scrolled to the path |
-|---|---|---|
-| ![iPad page](docs/screenshots/ipad-today.png) | ![iPad page with grid](docs/screenshots/ipad-grid.png) | ![iPad path](docs/screenshots/ipad-path.png) |
+One narrow page set like a magazine, not a stretched phone screen: at most 704 pt wide, on a 12-column grid with 16 pt gutters and an 8 pt baseline. There are no cards and no rules. The step count is the headline with the gauge as its illustration, and sections are set apart by white space. In landscape the live 3D walk takes the right half of the screen, interactive in place; in portrait the path sits at the foot of the page. In debug builds the GridKit overlay follows the page, so shaking the iPad shows the grid the layout is built on.
 
 ![iPad landscape](docs/screenshots/ipad-landscape.png)
 
+| Portrait | With the GridKit overlay | Scrolled to the path |
+|---|---|---|
+| ![iPad page](docs/screenshots/ipad-today.png) | ![iPad page with grid](docs/screenshots/ipad-grid.png) | ![iPad path](docs/screenshots/ipad-path.png) |
+
 ### iPhone Duo
 
-On the outer display the goal, Back and compass buttons join the system's bar down the side, leaving the full height for content. Opened, the inner display shows the numbers on one side of the fold and the live 3D path on the other, built on `ArrangementView` so each pane keeps to its own side.
+On the outer display the goal, Back and compass buttons join the system's bar down the side, leaving the full height for content. Opened, the inner display works like iPad in landscape: the magazine page on one side of the fold and the live 3D walk on the other, built on `ArrangementView` so each pane keeps to its own side.
 
 | Today | Week and path | Path | Goal |
 |---|---|---|---|
@@ -65,6 +65,6 @@ Every screen sits on a 6-column grid at a 40 pt content margin (cards at 16 pt) 
 
 ## Notes
 
-- The path is the most recent walking, running or hiking workout with a route (up to 90 days back). The app does not track location itself.
+- The path is the most recent walking, running or hiking workout with a route (up to 90 days back). The app does not record location itself; with location access allowed, the map only shows where you are now.
 - Health is the only source for totals, so the app, the widgets and the Health app agree. Health cannot be read while the phone is locked; until the next unlock, widgets show the last Health reading plus the steps the iPhone has counted since.
 - Typeface: [Figtree](https://github.com/erikdkennedy/figtree), SIL Open Font License (`Pasos/Fonts/OFL.txt`).

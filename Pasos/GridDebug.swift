@@ -15,12 +15,12 @@ enum GridDebug {
         #endif
     }
 
-    /// iPad: the 12-column page, centred with the given side margin.
-    static func page(margin: CGFloat) {
+    /// Wide screens: the 12-column page between the given margins.
+    static func page(leading: CGFloat, trailing: CGFloat) {
         #if DEBUG
         let json = """
         {
-          "columns": { "count": 12, "gutter": 16, "leadingMargin": \(margin), "trailingMargin": \(margin) },
+          "columns": { "count": 12, "gutter": 16, "leadingMargin": \(leading), "trailingMargin": \(trailing) },
           "baseline": { "rhythm": 8, "emphasisEvery": 4 },
           "appearance": { "lineColor": { "red": 0.95, "green": 0.2, "blue": 0.6, "alpha": 1 }, "opacity": 0.5, "blendMode": "normal" },
           "respectsSafeArea": true

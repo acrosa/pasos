@@ -12,19 +12,20 @@ struct TodayView: View {
         @Bindable var model = model
         NavigationStack(path: $path) {
             VerticalBars { vertical in
-                Group {
-                    if width == .regular, UIDevice.current.userInterfaceIdiom == .pad {
-                        // iPad: one narrow page, set like a magazine.
-                        MagazinePage(showGoal: $showGoal, zoom: zoom)
-                    } else if width == .regular, let route = model.route {
-                        // Open iPhone Duo: the numbers on one side of the
-                        // fold, the live 3D path on the other.
+                GeometryReader { screen in
+                    let landscape = screen.size.width > screen.size.height
+                    if width == .regular, landscape, let route = model.route {
+                        // iPad in landscape and the open iPhone Duo: the page
+                        // on the left, the live 3D walk on the right.
                         Split {
-                            StatsPane(showGoal: $showGoal, showsGoalButton: !vertical)
+                            MagazinePage(showGoal: $showGoal, showsGoalButton: !vertical, showsPath: false, screenWidth: screen.size.width, zoom: zoom)
                         } secondary: {
                             PathView(route: route, embedded: true)
                                 .id(route.start)
                         }
+                    } else if width == .regular {
+                        // Portrait: the page alone, with the path at its foot.
+                        MagazinePage(showGoal: $showGoal, showsGoalButton: !vertical, showsPath: true, screenWidth: screen.size.width, zoom: zoom)
                     } else {
                         StatsPane(showGoal: $showGoal, showsGoalButton: !vertical) {
                             if let route = model.route {
@@ -59,20 +60,19 @@ struct TodayView: View {
         }
         .sheet(isPresented: $showGoal) {
             GoalView(goal: $model.goal)
-                .frame(maxWidth: 480)
+                // On wide screens the sheet is sized to its content instead
+                // of a wide page with a narrow column inside it.
+                .frame(width: width == .regular ? 440 : nil, height: width == .regular ? 584 : nil)
+                .presentationSizing(.fitted)
                 .presentationDetents([.height(552)])
                 .presentationCornerRadius(32)
                 .presentationBackground(Palette.ground)
         }
         // The wide layout already shows the path, so leave the pushed one.
-        .onChange(of: width) { _, new in
-            if new == .regular, UIDevice.current.userInterfaceIdiom != .pad { path = [] }
-        }
         .task {
             await model.refresh()
             // `-path` opens straight onto the route (screenshots).
-            let wide = width == .regular && UIDevice.current.userInterfaceIdiom != .pad
-            if ProcessInfo.processInfo.arguments.contains("-path"), !wide, let route = model.route { path = [route.start] }
+            if ProcessInfo.processInfo.arguments.contains("-path"), let route = model.route { path = [route.start] }
         }
     }
 }
@@ -213,32 +213,44 @@ private struct TodayHeader: View {
     }
 }
 
-/// iPad: a single page, 704 pt wide at most, on a 12-column grid (44 pt
-/// columns, 16 pt gutters) and an 8 pt baseline. No cards: sections are set
-/// apart by hairline rules and white space, as on a printed page.
+/// Wide screens: a single page set like a magazine, 704 pt wide at most, on
+/// a 12-column grid with 16 pt gutters and an 8 pt baseline. No cards and no
+/// rules: sections are set apart by white space alone. In a narrower pane the
+/// same page holds, with the headline and gauge scaled to fit.
 private struct MagazinePage: View {
     @Environment(StepsModel.self) private var model
     @Binding var showGoal: Bool
+    var showsGoalButton = true
+    /// False when the live map sits beside the page.
+    var showsPath = true
+    /// The full window width, so the debug grid can account for a second pane.
+    var screenWidth: CGFloat
     var zoom: Namespace.ID
 
     private let gutter: CGFloat = 16
 
     var body: some View {
         GeometryReader { proxy in
-            let margin = max(48, ((proxy.size.width - 704) / 2).rounded())
-            let column = (proxy.size.width - margin * 2 - gutter * 11) / 12
+            let pane = proxy.size.width
+            let least: CGFloat = pane >= 700 ? 48 : pane >= 520 ? 40 : 24
+            let margin = max(least, ((pane - 704) / 2).rounded())
+            let page = pane - margin * 2
+            let column = (page - gutter * 11) / 12
+            // The headline and gauge shrink with the page; everything else reflows.
+            let scale = min(1, page / 704)
+            let headline = (120 * scale / 8).rounded() * 8
             let snapshot = model.snapshot
             ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    TodayHeader(showGoal: $showGoal, inset: 0)
-                    Rule().padding(.top, 16)
+                VStack(alignment: .leading, spacing: 48) {
+                    TodayHeader(showGoal: $showGoal, showsGoalButton: showsGoalButton, inset: 0)
+                        .padding(.bottom, -16)
 
                     // Hero: the number, with the gauge as its illustration.
-                    HStack(alignment: .top, spacing: gutter) {
+                    HStack(alignment: .bottom, spacing: gutter) {
                         VStack(alignment: .leading, spacing: 0) {
                             Kicker("Steps")
                             Text(Fmt.steps(snapshot.steps))
-                                .type(120, .semibold, line: 120, tracking: -5)
+                                .type(headline, .semibold, line: headline, tracking: -headline / 24)
                                 .contentTransition(.numericText(value: Double(snapshot.steps)))
                                 .padding(.top, 8)
                             Text("of \(Fmt.steps(model.goal))")
@@ -250,21 +262,22 @@ private struct MagazinePage: View {
                         .accessibilityLabel("\(snapshot.steps) of \(model.goal) steps")
 
                         ZStack(alignment: .top) {
-                            StepGauge(progress: progress, radius: 128, bar: CGSize(width: 11, height: 36), top: 24)
+                            StepGauge(
+                                progress: progress, radius: 128 * scale,
+                                bar: CGSize(width: max(7, 11 * scale), height: 36 * scale), top: 0
+                            )
                             VStack(spacing: 0) {
                                 Text(progress, format: .percent.precision(.fractionLength(0)))
-                                    .type(32, .semibold, line: 40, tracking: -0.8)
+                                    .type(scale < 0.8 ? 24 : 32, .semibold, line: scale < 0.8 ? 32 : 40, tracking: -0.8)
                                 Text("of goal").type(13, .medium, line: 16).foregroundStyle(Palette.gray)
                             }
-                            .padding(.top, 96)
+                            .padding(.top, 128 * scale - (scale < 0.8 ? 48 : 56))
                         }
-                        .frame(width: span(5, column), height: 176)
+                        .frame(width: span(5, column), height: (128 * scale / 8).rounded(.up) * 8)
                         .accessibilityHidden(true)
                     }
-                    .padding(.top, 32)
                     .animation(.smooth, value: snapshot.steps)
 
-                    Rule().padding(.top, 32)
                     HStack(alignment: .top, spacing: gutter) {
                         Stat(value: Fmt.distance(snapshot.meters), unit: Fmt.distanceUnit, symbol: "point.topleft.down.to.point.bottomright.curvepath")
                         Stat(value: Int(snapshot.kcal.rounded()).formatted(), unit: "kcal", symbol: "flame")
@@ -274,8 +287,6 @@ private struct MagazinePage: View {
                             Color.clear.frame(maxWidth: .infinity).frame(height: 48)
                         }
                     }
-                    .padding(.vertical, 24)
-                    Rule()
 
                     // The week, with its three figures as a sidebar.
                     HStack(alignment: .top, spacing: gutter) {
@@ -285,27 +296,21 @@ private struct MagazinePage: View {
                         }
                         .frame(width: span(7, column), alignment: .leading)
 
-                        VStack(alignment: .leading, spacing: 0) {
+                        VStack(alignment: .leading, spacing: 16) {
                             Kicker("This week")
-                            Figure(value: Fmt.steps(snapshot.average), caption: "average").padding(.vertical, 16)
-                            Rule()
-                            Figure(value: Fmt.steps(snapshot.best), caption: "best").padding(.vertical, 16)
-                            Rule()
-                            Figure(value: "\(snapshot.goalsMet(model.goal))/7", caption: "goals met").padding(.vertical, 16)
+                            Figure(value: Fmt.steps(snapshot.average), caption: "average")
+                            Figure(value: Fmt.steps(snapshot.best), caption: "best")
+                            Figure(value: "\(snapshot.goalsMet(model.goal))/7", caption: "goals met")
                         }
                         .frame(width: span(5, column), alignment: .leading)
                     }
-                    .padding(.top, 32)
 
-                    Rule().padding(.top, 16)
                     VStack(alignment: .leading, spacing: 16) {
                         Kicker("By hour")
                         HoursCard(hours: snapshot.hours, boxed: false, height: 64)
                     }
-                    .padding(.top, 32)
 
-                    if let route = model.route {
-                        Rule().padding(.top, 32)
+                    if showsPath, let route = model.route {
                         VStack(alignment: .leading, spacing: 16) {
                             Kicker("Latest path")
                             NavigationLink(value: route.start) {
@@ -314,7 +319,6 @@ private struct MagazinePage: View {
                             .buttonStyle(.plain)
                             .matchedTransitionSource(id: "path", in: zoom)
                         }
-                        .padding(.top, 32)
                     }
                 }
                 .padding(.horizontal, margin)
@@ -324,7 +328,9 @@ private struct MagazinePage: View {
             .scrollIndicators(.hidden)
             .refreshable { await model.refresh() }
             .defaultScrollAnchor(ProcessInfo.processInfo.arguments.contains("-bottom") ? .bottom : .top)
-            .onChange(of: margin, initial: true) { GridDebug.page(margin: margin) }
+            .onChange(of: [margin, pane, screenWidth], initial: true) {
+                GridDebug.page(leading: margin, trailing: margin + max(0, screenWidth - pane))
+            }
         }
     }
 
@@ -348,13 +354,6 @@ private struct Kicker: View {
             .textCase(.uppercase)
             .foregroundStyle(Palette.gray)
             .accessibilityAddTraits(.isHeader)
-    }
-}
-
-/// A hairline across the page.
-private struct Rule: View {
-    var body: some View {
-        Rectangle().fill(Palette.track).frame(height: 1).accessibilityHidden(true)
     }
 }
 
@@ -382,7 +381,7 @@ private struct GaugeCard: View {
                 StepGauge(progress: shown)
                 VStack(spacing: 8) {
                     Text(Fmt.steps(snapshot.steps))
-                        .type(56, .semibold, line: 56, tracking: -2)
+                        .type(Fmt.gaugeSize(snapshot.steps), .semibold, line: 56, tracking: -2)
                         .contentTransition(.numericText(value: Double(snapshot.steps)))
                     Text("of \(Fmt.steps(goal))")
                         .type(15, line: 24)
@@ -688,6 +687,7 @@ struct RouteLine: MapContent {
     /// The part already covered while the walk is being played back. When
     /// set, the full route dims and this part is drawn over it.
     var trail: [CLLocationCoordinate2D]?
+    var showsUser = false
 
     var body: some MapContent {
         let line = points.map(\.location)
@@ -702,13 +702,28 @@ struct RouteLine: MapContent {
         } else {
             MapPolyline(coordinates: line).stroke(Palette.route, style: stroke)
         }
-        if let dot = trail?.last ?? line.first {
-            Annotation("", coordinate: dot, anchor: .center) {
-                Circle()
-                    .fill(trail == nil ? Palette.lilac : Palette.coral)
-                    .stroke(.white, lineWidth: trail == nil ? 3 : 4)
-                    .frame(width: trail == nil ? 14 : 20, height: trail == nil ? 14 : 20)
+        if let walker = trail?.last {
+            // The walker, while the route plays back.
+            Annotation("", coordinate: walker, anchor: .center) {
+                Image(systemName: "figure.walk")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 32, height: 32)
+                    .background(Palette.coral, in: .circle)
+                    .overlay(Circle().stroke(.white, lineWidth: 3))
+                    .shadow(color: .black.opacity(0.2), radius: 6, y: 3)
             }
+        } else if let start = line.first {
+            Annotation("", coordinate: start, anchor: .center) {
+                Circle()
+                    .fill(Palette.lilac)
+                    .stroke(.white, lineWidth: 3)
+                    .frame(width: 14, height: 14)
+            }
+        }
+        if showsUser {
+            // Where you are now, once location access is allowed.
+            UserAnnotation()
         }
     }
 }

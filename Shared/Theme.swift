@@ -80,6 +80,10 @@ extension View {
 }
 
 enum Fmt {
+    /// Type size for the number inside the full-size gauge: five digits need
+    /// a smaller size to stay clear of the arc.
+    static func gaugeSize(_ value: Int) -> CGFloat { value >= 10_000 ? 46 : 56 }
+
     static var metric: Bool { Locale.current.measurementSystem == .metric }
     static var distanceUnit: String { metric ? "km" : "mi" }
 
