@@ -2,6 +2,7 @@ import SwiftUI
 
 struct HealthAccessView: View {
     @Environment(StepsModel.self) private var model
+    @Environment(\.horizontalSizeClass) private var width
     @State private var connecting = false
 
     var body: some View {
@@ -25,7 +26,7 @@ struct HealthAccessView: View {
             .card(padding: 0)
             .padding(.top, 32)
 
-            Text("Read only. Stays on your iPhone.")
+            Text(UIDevice.current.userInterfaceIdiom == .pad ? "Read only. Stays on your iPad." : "Read only. Stays on your iPhone.")
                 .type(13, line: 16)
                 .foregroundStyle(Palette.gray)
                 .padding(.horizontal, 24)
@@ -46,7 +47,8 @@ struct HealthAccessView: View {
         }
         .padding(.horizontal, 16)
         .padding(.bottom, 16)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+        // On iPad the phone-width column sits in the middle of the screen.
+        .frame(maxWidth: width == .regular ? 480 : .infinity, maxHeight: width == .regular ? 720 : .infinity, alignment: .bottomLeading)
         .background(alignment: .topTrailing) {
             Footprint()
                 .fill(Palette.mark)
@@ -56,6 +58,7 @@ struct HealthAccessView: View {
                 .padding(.trailing, 44)
                 .accessibilityHidden(true)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Palette.ground)
         .foregroundStyle(Palette.ink)
     }

@@ -6,6 +6,7 @@ import SwiftUI
 struct PathView: View {
     var route: WalkRoute
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.horizontalSizeClass) private var width
     @State private var position: MapCameraPosition = .automatic
     @State private var heading = 0.0
     @State private var orbit = 0
@@ -28,9 +29,16 @@ struct PathView: View {
         .mapControlVisibility(.hidden)
         .orbiting(trigger: orbit, around: overview)
         .onMapCameraChange(frequency: .continuous) { heading = $0.camera.heading }
-        .safeAreaInset(edge: .bottom, spacing: 0) { panel }
+        // iPhone: the panel is a sheet across the bottom. iPad: a floating card.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if width != .regular { panel }
+        }
         .overlay(alignment: .top) { controls }
-        .ignoresSafeArea(edges: .bottom)
+        // Trailing, so it stays clear of the map attribution at bottom left.
+        .overlay(alignment: .bottomTrailing) {
+            if width == .regular { panel }
+        }
+        .ignoresSafeArea(edges: width == .regular ? [] : .bottom)
         .toolbar(.hidden, for: .navigationBar)
         .foregroundStyle(Palette.ink)
         .task {
@@ -145,6 +153,7 @@ struct PathView: View {
 
     private var panel: some View {
         let done = progress ?? 1
+        let floating = width == .regular
         return VStack(alignment: .leading, spacing: 16) {
             Text("\(route.isToday ? "" : route.start.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)) + " · ")\(route.start.formatted(date: .omitted, time: .shortened)) – \(route.end.formatted(date: .omitted, time: .shortened))")
                 .type(15, .medium, line: 24)
@@ -168,12 +177,13 @@ struct PathView: View {
                 figure(Fmt.steps(Int((Double(route.steps) * done).rounded())), "steps")
             }
         }
-        .padding(.horizontal, 40)
+        .padding(.horizontal, floating ? 24 : 40)
         .padding(.top, 24)
-        .padding(.bottom, 56)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Palette.card, in: .rect(topLeadingRadius: 32, topTrailingRadius: 32))
-        .shadow(color: .black.opacity(0.06), radius: 12, y: -8)
+        .padding(.bottom, floating ? 24 : 56)
+        .frame(maxWidth: floating ? 400 : .infinity, alignment: .leading)
+        .background(Palette.card, in: .rect(topLeadingRadius: floating ? 28 : 32, bottomLeadingRadius: floating ? 28 : 0, bottomTrailingRadius: floating ? 28 : 0, topTrailingRadius: floating ? 28 : 32))
+        .shadow(color: .black.opacity(floating ? 0.12 : 0.06), radius: floating ? 24 : 12, y: floating ? 8 : -8)
+        .padding(floating ? 16 : 0)
     }
 
     private func figure(_ value: String, _ unit: String) -> some View {

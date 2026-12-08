@@ -3,6 +3,7 @@ import SwiftUI
 
 struct TodayView: View {
     @Environment(StepsModel.self) private var model
+    @Environment(\.horizontalSizeClass) private var width
     @Namespace private var zoom
     @State private var showGoal = ProcessInfo.processInfo.arguments.contains("-goal")
     @State private var path: [Date] = []
@@ -10,24 +11,45 @@ struct TodayView: View {
     var body: some View {
         @Bindable var model = model
         NavigationStack(path: $path) {
-            ScrollView {
-                VStack(spacing: 16) {
-                    TodayHeader(showGoal: $showGoal)
-                        .padding(.bottom, 8)
-                    GaugeCard(snapshot: model.snapshot, goal: model.goal)
-                    HoursCard(hours: model.snapshot.hours)
-                    WeekCard(snapshot: model.snapshot, goal: model.goal)
-                    if let route = model.route {
-                        NavigationLink(value: route.start) {
-                            PathCard(route: route)
+            GeometryReader { screen in
+                ScrollView {
+                    if width == .regular {
+                        // iPad: the gauge and the week side by side, then the
+                        // day's hours, then the map filling what is left.
+                        VStack(spacing: 16) {
+                            TodayHeader(showGoal: $showGoal)
+                                .padding(.bottom, 8)
+                            HStack(spacing: 16) {
+                                GaugeCard(snapshot: model.snapshot, goal: model.goal, fill: true)
+                                WeekCard(snapshot: model.snapshot, goal: model.goal, fill: true)
+                            }
+                            .fixedSize(horizontal: false, vertical: true)
+                            HoursCard(hours: model.snapshot.hours)
+                            if let route = model.route {
+                                pathLink(route, height: max(360, screen.size.height - 556))
+                            }
                         }
-                        .buttonStyle(.plain)
-                        .matchedTransitionSource(id: "path", in: zoom)
+                        .frame(maxWidth: 1120)
+                        .padding(.horizontal, 32)
+                        .padding(.top, 8)
+                        .padding(.bottom, 32)
+                        .frame(maxWidth: .infinity)
+                    } else {
+                        VStack(spacing: 16) {
+                            TodayHeader(showGoal: $showGoal)
+                                .padding(.bottom, 8)
+                            GaugeCard(snapshot: model.snapshot, goal: model.goal)
+                            HoursCard(hours: model.snapshot.hours)
+                            WeekCard(snapshot: model.snapshot, goal: model.goal)
+                            if let route = model.route {
+                                pathLink(route, height: 224)
+                            }
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.top, 8)
+                        .padding(.bottom, 32)
                     }
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 8)
-                .padding(.bottom, 32)
             }
             .scrollIndicators(.hidden)
             .refreshable { await model.refresh() }
@@ -45,6 +67,7 @@ struct TodayView: View {
         }
         .sheet(isPresented: $showGoal) {
             GoalView(goal: $model.goal)
+                .frame(maxWidth: 480)
                 .presentationDetents([.height(552)])
                 .presentationCornerRadius(32)
                 .presentationBackground(Palette.ground)
@@ -54,6 +77,16 @@ struct TodayView: View {
             // `-path` opens straight onto the route (screenshots).
             if ProcessInfo.processInfo.arguments.contains("-path"), let route = model.route { path = [route.start] }
         }
+    }
+}
+
+extension TodayView {
+    private func pathLink(_ route: WalkRoute, height: CGFloat) -> some View {
+        NavigationLink(value: route.start) {
+            PathCard(route: route, height: height)
+        }
+        .buttonStyle(.plain)
+        .matchedTransitionSource(id: "path", in: zoom)
     }
 }
 
@@ -89,6 +122,7 @@ private struct TodayHeader: View {
 private struct GaugeCard: View {
     var snapshot: Snapshot
     var goal: Int
+    var fill = false
     @State private var shown = 0.0
 
     private var progress: Double { Double(snapshot.steps) / Double(max(goal, 1)) }
@@ -121,7 +155,7 @@ private struct GaugeCard: View {
                 }
             }
         }
-        .card()
+        .card(fill: fill)
         .onAppear { withAnimation(.smooth(duration: 0.9)) { shown = progress } }
         .onChange(of: progress) { _, new in
             withAnimation(.smooth(duration: 0.6)) { shown = new }
@@ -204,6 +238,7 @@ private struct HoursCard: View {
 private struct WeekCard: View {
     var snapshot: Snapshot
     var goal: Int
+    var fill = false
     /// The day whose total is called out above its bar; today when nil.
     @State private var picked: Date? = {
         // Debug: `-day 1` opens with that weekday picked.
@@ -283,17 +318,18 @@ private struct WeekCard: View {
                 Figure(value: "\(snapshot.goalsMet(goal))/7", caption: "goals met")
             }
         }
-        .card()
+        .card(fill: fill)
     }
 }
 
 private struct PathCard: View {
     var route: WalkRoute
+    var height: CGFloat = 224
 
     var body: some View {
         RouteMap(route: route)
             .allowsHitTesting(false)
-            .frame(height: 224)
+            .frame(height: height)
             .overlay(alignment: .topLeading) {
                 HStack(spacing: 6) {
                     Text("\(Fmt.distance(route.meters)) \(Fmt.distanceUnit)").type(13, .semibold, line: 32)

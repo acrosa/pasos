@@ -67,9 +67,10 @@ extension View {
     }
 
     /// The white rounded card every section sits in.
-    func card(padding: CGFloat = 24) -> some View {
+    /// `fill` lets the card grow to the height of the row it sits in (iPad).
+    func card(padding: CGFloat = 24, fill: Bool = false) -> some View {
         self.padding(padding)
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: fill ? .infinity : nil)
             .background {
                 RoundedRectangle(cornerRadius: 28)
                     .fill(Palette.card)

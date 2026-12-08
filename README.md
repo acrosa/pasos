@@ -1,6 +1,6 @@
 # Pasos
 
-A small iOS step counter that does one job: show today's steps at a glance, in the app, on the Home Screen and on the Lock Screen.
+A small iPhone and iPad step counter that does one job: show today's steps at a glance, in the app, on the Home Screen and on the Lock Screen.
 
 - **Today**: a segmented gauge against your daily goal, with distance, active energy and heart rate, steps by hour, the last seven days, and your latest recorded walk on a 3D Apple map. The camera circles the route until you touch it, and Play walks the route from start to finish.
 - **Light and dark**: follows the system appearance.
@@ -14,6 +14,12 @@ A small iOS step counter that does one job: show today's steps at a glance, in t
 | Goal | Dark mode | Widgets |
 |---|---|---|
 | ![Goal](docs/screenshots/goal.png) | ![Today in dark mode](docs/screenshots/today-dark.png) | ![Widget layouts](docs/screenshots/widgets.png) |
+
+On iPad the same screens reflow: the gauge and the week sit side by side, and the map fills the rest of the screen.
+
+| iPad: Today | iPad: Path |
+|---|---|
+| ![Today on iPad](docs/screenshots/ipad-today.png) | ![Path on iPad](docs/screenshots/ipad-path.png) |
 
 Screenshots use the built-in sample data (`-demo`).
 
