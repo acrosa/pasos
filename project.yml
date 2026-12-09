@@ -28,6 +28,7 @@ targets:
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         NSHealthShareUsageDescription: Pasos reads your steps, distance, active energy, heart rate and walk routes to show them in the app and its widgets.
         NSMotionUsageDescription: Pasos reads your iPhone's step counter so widgets stay current while the phone is locked.
+        NSHealthUpdateUsageDescription: Pasos only reads from Health. It does not save or change any of your Health data.
         NSLocationWhenInUseUsageDescription: Pasos shows where you are on the map of your walk. Your location is not stored or shared.
         ITSAppUsesNonExemptEncryption: false
         AppGroup: $(APP_GROUP)
@@ -69,6 +70,7 @@ targets:
         UIAppFonts: [Figtree-Regular.ttf, Figtree-Medium.ttf, Figtree-SemiBold.ttf]
         NSHealthShareUsageDescription: Pasos reads your steps, distance and active energy to show them in its widgets.
         NSMotionUsageDescription: Pasos reads your iPhone's step counter so widgets stay current while the phone is locked.
+        NSHealthUpdateUsageDescription: Pasos only reads from Health. It does not save or change any of your Health data.
         AppGroup: $(APP_GROUP)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension

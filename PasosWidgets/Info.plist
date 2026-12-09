@@ -29,6 +29,8 @@
 	</dict>
 	<key>NSHealthShareUsageDescription</key>
 	<string>Pasos reads your steps, distance and active energy to show them in its widgets.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Pasos only reads from Health. It does not save or change any of your Health data.</string>
 	<key>NSMotionUsageDescription</key>
 	<string>Pasos reads your iPhone's step counter so widgets stay current while the phone is locked.</string>
 	<key>UIAppFonts</key>

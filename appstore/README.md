@@ -4,26 +4,31 @@ First submission. App record: https://appstoreconnect.apple.com/apps/6844845294/
 
 Everything below is in the order App Store Connect asks for it. Counts are characters, checked by script.
 
-## Before you start
+## Status on App Store Connect (8 December 2026)
 
-1. Push this repository. The privacy policy and support pages live in `docs/` and only load at their URLs once pushed.
-2. Upload the build (see "Build" below).
-3. Fill in the three things only you know: copyright name, review contact details, and the price (Free).
+Set through the API: build 1.0 (1) uploaded and attached; description, promotional text, keywords, subtitle, support, marketing and privacy policy URLs; category; copyright; content rights; age rating answers (4+); review notes and contact (the team's usual contact); price (free); the iPhone, iPad 13" and iPhone Duo screenshot sets. Not submitted for review.
+
+Still to do on the site:
+
+1. **App Privacy**: answer "Data Not Collected" and publish. Not available through the API.
+2. **Availability**: choose the countries and regions.
+3. **Header and search artwork**: upload the three files from `appstore/artwork` (optional).
+4. Read the page through once, then **Add for Review**.
 
 ## App information
 
 | Field | Value |
 | --- | --- |
-| Name (5/30) | Pasos |
+| Name (19/30) | Pasos: Step tracker |
 | Subtitle (29/30) | Steps, walks and a daily goal |
 | Bundle ID | co.alfajor.pasos |
-| SKU | pasos-ios (any unique string; keep what you entered) |
+| SKU | 00003 (as registered) |
 | Primary language | English (U.S.) |
 | Primary category | Health & Fitness |
 | Secondary category | none |
 | Content rights | Does not contain, show or access third-party content |
 | Age rating | 4+. Every question "None" / "No". No web access, no user-generated content, no messaging, no purchases, no medical or treatment advice. |
-| Copyright | 2026 *your name or company* |
+| Copyright | 2026 Alfajor LLC |
 | Privacy policy URL | https://github.com/acrosa/pasos/blob/main/docs/privacy.md |
 
 ## Pricing and availability
@@ -69,10 +74,10 @@ Pasos reads your steps, distance, active energy, heart rate and workout routes f
 Pasos is free, with nothing to buy.
 ```
 
-**Keywords (95/100)**
+**Keywords (96/100)**
 
 ```
-step counter,pedometer,steps,walking,walk,health,fitness,widget,goal,distance,route,map,tracker
+pedometer,steps,counter,walking,walk,health,fitness,widget,goal,distance,route,map,activity,hike
 ```
 
 | Field | Value |

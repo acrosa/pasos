@@ -4,12 +4,17 @@ What is particular to this app. Read before preparing a release; add to it when 
 
 ## Facts
 
-- Store name: Pasos. App Store Connect app ID 6844845294.
+- Store name: Pasos: Step tracker. App Store Connect app ID 6844845294.
 - Bundle IDs: `co.alfajor.pasos` (app), `co.alfajor.pasos.widgets` (widgets). The prefix and the team are set in the git-ignored `Config/Local.xcconfig`; the repository is public, so keep the team ID, any API Key ID and Issuer ID out of it.
 - Versions: `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in `project.yml`, once for each of the two targets. Keep them equal, then `xcodegen generate`.
 - No site yet (the user will make one later). Privacy policy and support pages are `docs/privacy.md` and `docs/support.md`, served from the GitHub repository: https://github.com/acrosa/pasos/blob/main/docs/privacy.md and .../support.md. They load only after a push.
 - No test target.
-- First release: 1.0 (1), prepared 2026-12-08.
+- First release: 1.0 (1), prepared 2026-12-08. Uploaded and attached the same day; the listing, age rating, review notes, free price and three screenshot sets were set through the API. Left for the user: App Privacy answers, availability, artwork upload, submitting.
+- API key: on this Mac; its Key ID and Issuer ID are in Claude's memory for the Vibe Tapes project (`synth-recorder`), as for the chords project. Ask before each upload and each submission.
+- App Store Connect ids: version 1.0 `df92e670-7ff6-48a0-900f-06789e98c3d4`, app info `18fd4a2b-5b68-4d9d-a997-f03bd174176e`. Screenshot display types that were accepted: `APP_IPHONE_61` (1206 × 2622), `APP_IPAD_PRO_3GEN_129` (2064 × 2752), `APP_IPHONE_DUO` (2853 × 2007).
+- The upload is refused without `NSHealthUpdateUsageDescription`, even though the app only reads from Health.
+- Age rating through the API: send every attribute in one PATCH (booleans false, the rest "NONE"); `healthOrWellnessTopics` is true. Result 4+.
+- Registered name is "Pasos: Step tracker", so "step" and "tracker" stay out of the keywords.
 
 ## Screenshots
 
