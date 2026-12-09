@@ -273,22 +273,25 @@ private struct MagazinePage: View {
                             }
                             .padding(.top, 128 * scale - (scale < 0.8 ? 48 : 56))
                         }
-                        .frame(width: span(5, column), height: (128 * scale / 8).rounded(.up) * 8)
+                        // As wide as the arc itself, set against the right margin.
+                        .frame(width: 128 * scale * 2 * 0.978 + max(7, 11 * scale), height: (128 * scale / 8).rounded(.up) * 8)
+                        .frame(width: span(5, column), alignment: .trailing)
                         .accessibilityHidden(true)
                     }
                     .animation(.smooth, value: snapshot.steps)
 
                     HStack(alignment: .top, spacing: gutter) {
                         Stat(value: Fmt.distance(snapshot.meters), unit: Fmt.distanceUnit, symbol: "point.topleft.down.to.point.bottomright.curvepath")
-                        Stat(value: Int(snapshot.kcal.rounded()).formatted(), unit: "kcal", symbol: "flame")
+                        Stat(value: Int(snapshot.kcal.rounded()).formatted(), unit: "kcal", symbol: "flame", align: .center)
                         if let bpm = snapshot.bpm {
-                            Stat(value: "\(bpm)", unit: "bpm", symbol: "heart")
+                            Stat(value: "\(bpm)", unit: "bpm", symbol: "heart", align: .trailing)
                         } else {
                             Color.clear.frame(maxWidth: .infinity).frame(height: 48)
                         }
                     }
 
-                    // The week, with its three figures as a sidebar.
+                    // The week, with its three figures as a sidebar set
+                    // against the right margin.
                     HStack(alignment: .top, spacing: gutter) {
                         VStack(alignment: .leading, spacing: 16) {
                             Kicker("Last 7 days")
@@ -296,13 +299,13 @@ private struct MagazinePage: View {
                         }
                         .frame(width: span(7, column), alignment: .leading)
 
-                        VStack(alignment: .leading, spacing: 16) {
+                        VStack(alignment: .trailing, spacing: 16) {
                             Kicker("This week")
-                            Figure(value: Fmt.steps(snapshot.average), caption: "average")
-                            Figure(value: Fmt.steps(snapshot.best), caption: "best")
-                            Figure(value: "\(snapshot.goalsMet(model.goal))/7", caption: "goals met")
+                            Figure(value: Fmt.steps(snapshot.average), caption: "average", trailing: true)
+                            Figure(value: Fmt.steps(snapshot.best), caption: "best", trailing: true)
+                            Figure(value: "\(snapshot.goalsMet(model.goal))/7", caption: "goals met", trailing: true)
                         }
-                        .frame(width: span(5, column), alignment: .leading)
+                        .frame(width: span(5, column), alignment: .trailing)
                     }
 
                     VStack(alignment: .leading, spacing: 16) {
@@ -417,6 +420,8 @@ private struct Stat: View {
     var value: String
     var unit: String
     var symbol: String
+    /// Where the stat sits in its share of the row.
+    var align: Alignment = .leading
 
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
@@ -429,7 +434,7 @@ private struct Stat: View {
                 Text(unit).type(13, .medium, line: 16).foregroundStyle(Palette.gray)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: align)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(value) \(unit)")
     }
@@ -439,13 +444,14 @@ private struct Stat: View {
 private struct Figure: View {
     var value: String
     var caption: LocalizedStringKey
+    var trailing = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: trailing ? .trailing : .leading, spacing: 0) {
             Text(value).type(24, .semibold, line: 32, tracking: -0.4)
             Text(caption).type(13, .medium, line: 16).foregroundStyle(Palette.gray)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: trailing ? .trailing : .leading)
         .accessibilityElement(children: .combine)
     }
 }
