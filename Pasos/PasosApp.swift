@@ -8,10 +8,16 @@ struct PasosApp: App {
 
     var body: some Scene {
         WindowGroup {
+            #if DEBUG
+            // The layout grid overlay (shake the device) is for development only.
             RootView()
                 .environment(model)
                 .gridKit(.enabled(activation: .shake))
                 .task { GridDebug.phone() }
+            #else
+            RootView()
+                .environment(model)
+            #endif
         }
     }
 }
@@ -65,7 +71,11 @@ final class StepsModel {
 
     /// Launch with `-demo` to show sample data without touching Health
     /// (simulator screenshots, design review).
+    #if DEBUG
     private let demo = ProcessInfo.processInfo.arguments.contains("-demo")
+    #else
+    private let demo = false
+    #endif
 
     init() {
         goal = Store.goal
